@@ -1,0 +1,70 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  # Файл для установки на iPhone. Без подписи: её ставит программа установки.
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - name: Упаковать в ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          cd out && zip -qry finansy.ipa Payload
+          plutil -p Payload/Runner.app/Info.plist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finansy-ipa
+          path: out/finansy.ipa
+          if-no-files-found: error
+
+  # Запуск на симуляторе iPhone и снимок экрана.
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flutter
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+      - name: Запустить и снять экран
+        run: |
+          mkdir -p shots
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          print([x['udid'] for r, v in sorted(d.items()) if 'iOS' in r for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$id" app.finansy
+          sleep 40
+          xcrun simctl io "$id" screenshot shots/start.png
+          xcrun simctl spawn "$id" launchctl list | grep app.finansy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-shots
+          path: shots
