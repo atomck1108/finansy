@@ -40,6 +40,7 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               ..._language(context),
+              ..._currency(context),
               const SizedBox(height: 16),
               ListTile(
                 leading: const Icon(Icons.notifications_active_outlined),
@@ -80,6 +81,27 @@ class SettingsPage extends StatelessWidget {
                 selected: store.lang.value == code,
                 onSelected: (_) => store.setLang(code),
               ),
+          ]),
+        ),
+      ];
+
+  List<Widget> _currency(BuildContext context) => [
+        _head(context, S.of(context).mainCur),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(spacing: 8, children: [
+              for (final c in Cur.values)
+                ChoiceChip(
+                  key: Key('main-${c.code}'),
+                  showCheckmark: false,
+                  label: Text('${c.sign} ${S.of(context).curTitle(c)}'),
+                  selected: store.mainCur == c,
+                  onSelected: (_) => store.setMainCur(c),
+                ),
+            ]),
+            Text(S.of(context).mainCurHint,
+                style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
       ];

@@ -69,6 +69,11 @@ class Store extends ChangeNotifier {
   Cur inputCur = Cur.rub;
   Cur viewCur = Cur.rub;
 
+  /// Валюта, выбранная в настройках: с неё начинаются и ввод, и итоги.
+  /// null — ещё не выбирали, тогда помним последние.
+  Cur? _mainCur;
+  Cur get mainCur => _mainCur ?? viewCur;
+
   /// Язык, выбранный в настройках; null — как в телефоне.
   final lang = ValueNotifier<String?>(null);
   int _clock = 0;
@@ -131,8 +136,9 @@ class Store extends ChangeNotifier {
     ledgerKey = key;
     deviceId = j['dev'] as String;
     deviceName = j['name'] as String;
-    inputCur = Cur.tryParse(j['inCur']) ?? Cur.rub;
-    viewCur = Cur.tryParse(j['viewCur']) ?? Cur.rub;
+    _mainCur = Cur.tryParse(j['mainCur']);
+    inputCur = _mainCur ?? Cur.tryParse(j['inCur']) ?? Cur.rub;
+    viewCur = _mainCur ?? Cur.tryParse(j['viewCur']) ?? Cur.rub;
     lang.value = j['lang'] is String ? j['lang'] as String : null;
     _clock = j['clock'] as int? ?? 0;
     for (final r in j['recs'] as List) {
@@ -169,6 +175,7 @@ class Store extends ChangeNotifier {
       'key': base64Encode(ledgerKey),
       'inCur': inputCur.code,
       'viewCur': viewCur.code,
+      'mainCur': ?_mainCur?.code,
       'lang': lang.value,
       'clock': _clock,
       'peers': [for (final p in peers.values) p.toJson()],
@@ -322,6 +329,12 @@ class Store extends ChangeNotifier {
 
   void setViewCur(Cur c) {
     viewCur = c;
+    unawaited(save());
+    notifyListeners();
+  }
+
+  void setMainCur(Cur c) {
+    _mainCur = inputCur = viewCur = c;
     unawaited(save());
     notifyListeners();
   }

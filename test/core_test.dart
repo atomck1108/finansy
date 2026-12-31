@@ -148,6 +148,26 @@ void main() {
     expect(f.readAsStringSync(), '{"обрыв');
   });
 
+  test('основная валюта: с неё начинаем после запуска', () async {
+    final f = File('${dir.path}/ledger.json');
+    var s = await Store.open(f, deviceName: 'A');
+    // Пока не выбрана, помним последние.
+    s.setInputCur(Cur.usd);
+    await s.save();
+    s = await Store.open(f, deviceName: 'A');
+    expect((s.inputCur, s.viewCur, s.mainCur), (Cur.usd, Cur.rub, Cur.rub));
+
+    s.setMainCur(Cur.vnd);
+    expect((s.inputCur, s.viewCur, s.mainCur), (Cur.vnd, Cur.vnd, Cur.vnd));
+    // Разовая смена основную не трогает.
+    s.setInputCur(Cur.usd);
+    s.setViewCur(Cur.rub);
+    expect(s.mainCur, Cur.vnd);
+    await s.save();
+    s = await Store.open(f, deviceName: 'A');
+    expect((s.inputCur, s.viewCur, s.mainCur), (Cur.vnd, Cur.vnd, Cur.vnd));
+  });
+
   test('ошибка записи видна и проходит после удачной', () async {
     final s = await Store.open(File('${dir.path}/ledger.json'), deviceName: 'A');
     final block = Directory('${dir.path}/ledger.json.tmp')..createSync();

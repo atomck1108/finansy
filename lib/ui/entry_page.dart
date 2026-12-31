@@ -22,8 +22,15 @@ class EntryPage extends StatefulWidget {
 
 class _EntryPageState extends State<EntryPage> {
   String _raw = '';
+
+  /// День записи; null — сегодня. После записи не сбрасывается: за прошедший
+  /// день обычно вносят несколько трат подряд.
   DateTime? _day;
+
+  /// Когда день последний раз выбирали или использовали.
+  DateTime _dayUsed = DateTime.now();
   String _note = '';
+  late final AppLifecycleListener _life;
 
   /// Только что записанная операция: её можно отменить, пока не начат новый ввод.
   Op? _last;
@@ -31,6 +38,29 @@ class _EntryPageState extends State<EntryPage> {
 
   Store get store => widget.store;
   Cur get cur => store.inputCur;
+
+  @override
+  void initState() {
+    super.initState();
+    // Вернулись позже — снова сегодня, чтобы новая трата не ушла в прошлое.
+    _life = AppLifecycleListener(onResume: () {
+      setState(() {
+        if (DateTime.now().difference(_dayUsed).inMinutes >= 10) _day = null;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  void _setDay(DateTime d) => setState(() {
+        _day = dayOnly(d) == dayOnly(DateTime.now()) ? null : dayOnly(d);
+        _dayUsed = DateTime.now();
+        _last = null;
+      });
 
   void _key(String k) {
     HapticFeedback.selectionClick();
@@ -56,12 +86,6 @@ class _EntryPageState extends State<EntryPage> {
     });
   }
 
-  void _setCur(Cur c) {
-    // В донгах нет копеек: дробную часть отбрасываем.
-    if (c.decimals == 0) _raw = _raw.split(',').first;
-    store.setInputCur(c);
-  }
-
   void _save(Category c) {
     final amount = parseAmount(_raw, cur);
     if (amount == null) {
@@ -82,7 +106,7 @@ class _EntryPageState extends State<EntryPage> {
     HapticFeedback.mediumImpact();
     setState(() {
       _raw = '';
-      _day = null;
+      _dayUsed = DateTime.now();
       _note = '';
       _last = op;
     });
@@ -108,7 +132,10 @@ class _EntryPageState extends State<EntryPage> {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-                '${s.category(c)}: ${s.minor(last.amount, last.cur)}',
+                [
+                  '${s.category(c)}: ${s.minor(last.amount, last.cur)}',
+                  if (_day != null) s.day(last.day),
+                ].join(' · '),
                 maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           TextButton(
@@ -141,6 +168,9 @@ class _EntryPageState extends State<EntryPage> {
 
   @override
   Widget build(BuildContext context) {
+    // В донгах нет копеек: дробную часть отбрасываем. Валюту могли сменить и
+    // в настройках, поэтому проверяем здесь.
+    if (cur.decimals == 0) _raw = _raw.split(',').first;
     final theme = Theme.of(context), s = S.of(context);
     final amount = parseAmount(_raw, cur);
     final cats = store.categories(income: widget.income);
@@ -152,8 +182,9 @@ class _EntryPageState extends State<EntryPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Column(
           children: [
+            _DayRow(day: _day, onChanged: _setDay),
             SizedBox(
-              height: 60,
+              height: 56,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -170,22 +201,12 @@ class _EntryPageState extends State<EntryPage> {
             const SizedBox(height: 6),
             Row(
               children: [
-                CurPicker(value: cur, onChanged: _setCur),
+                CurPicker(value: cur, onChanged: store.setInputCur),
                 const SizedBox(width: 8),
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.event, size: 18),
-                        label: Text(s.day(_day ?? DateTime.now())),
-                        onPressed: () async {
-                          final d =
-                              await pickDay(context, _day ?? DateTime.now());
-                          if (d != null) setState(() => _day = d);
-                        },
-                      ),
-                      const SizedBox(width: 6),
                       ActionChip(
                         avatar: const Icon(Icons.notes, size: 18),
                         label: Text(_note.isEmpty ? s.note : _note),
@@ -250,6 +271,78 @@ class _EntryPageState extends State<EntryPage> {
         ),
       );
     });
+  }
+}
+
+/// За какой день запись: стрелки листают дни, нажатие открывает календарь.
+/// Не сегодняшний день выделен цветом.
+class _DayRow extends StatelessWidget {
+  const _DayRow({required this.day, required this.onChanged});
+
+  final DateTime? day;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context), theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final today = dayOnly(DateTime.now()), d = day ?? today;
+    final ago = today.difference(d).inDays, near = ago == 0 || ago == 1;
+    final date = MaterialLocalizations.of(context).formatMediumDate(d);
+    final label = near
+        ? '${s.day(d)} · $date'
+        : d.year == today.year
+            ? date
+            : s.day(d);
+    final color = day == null ? scheme.onSurface : scheme.onTertiaryContainer;
+    Widget arrow(IconData icon, String tip, VoidCallback? onTap) => IconButton(
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          color: color,
+          icon: Icon(icon),
+          onPressed: onTap,
+        );
+    return Material(
+      color: day == null ? scheme.surfaceContainerHigh : scheme.tertiaryContainer,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 40,
+        child: Row(children: [
+          arrow(Icons.chevron_left, s.dayBack,
+              () => onChanged(DateTime(d.year, d.month, d.day - 1))),
+          Expanded(
+            child: InkWell(
+              key: const Key('day'),
+              onTap: () async {
+                final v = await pickDay(context, d);
+                if (v != null) onChanged(v);
+              },
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(children: [
+                    Icon(Icons.calendar_month, size: 18, color: color),
+                    const SizedBox(width: 6),
+                    Text(label,
+                        style: theme.textTheme.titleSmall?.copyWith(color: color)),
+                    Icon(Icons.arrow_drop_down, color: color),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          if (day != null)
+            arrow(Icons.today, s.toToday, () => onChanged(today)),
+          arrow(
+              Icons.chevron_right,
+              s.dayForward,
+              d.isBefore(today)
+                  ? () => onChanged(DateTime(d.year, d.month, d.day + 1))
+                  : null),
+        ]),
+      ),
+    );
   }
 }
 

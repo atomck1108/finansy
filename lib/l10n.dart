@@ -126,6 +126,10 @@ class S {
   // ---- Общее ----
 
   String get appName => _t('Финансы', 'Tài chính', 'Finance');
+  String get dayBack => _t('На день назад', 'Lùi một ngày', 'Previous day');
+  String get dayForward => _t('На день вперёд', 'Tới một ngày', 'Next day');
+  String get toToday =>
+      _t('Вернуться к сегодня', 'Về hôm nay', 'Back to today');
   String get cancel => _t('Отмена', 'Hủy', 'Cancel');
   String get done => _t('Готово', 'Xong', 'Done');
   String get close => _t('Закрыть', 'Đóng', 'Close');
@@ -244,6 +248,12 @@ class S {
   // ---- Настройки ----
 
   String get settings => _t('Настройки', 'Cài đặt', 'Settings');
+  String get mainCur =>
+      _t('Основная валюта', 'Tiền tệ chính', 'Main currency');
+  String get mainCurHint => _t(
+      'С неё начинаются ввод и все итоги. Записи остаются в своей валюте.',
+      'Dùng khi nhập và cho mọi số tổng. Các khoản đã ghi giữ nguyên tiền tệ.',
+      'Used for new entries and all totals. Records keep their own currency.');
   String get language => _t('Язык', 'Ngôn ngữ', 'Language');
   String get asOnPhone =>
       _t('Как в телефоне', 'Theo điện thoại', 'Same as phone');

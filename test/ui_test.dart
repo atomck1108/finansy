@@ -152,6 +152,62 @@ void main() {
     expect(store.lang.value, 'vi');
   });
 
+  testWidgets('несколько трат за вчера подряд, потом снова сегодня', (t) async {
+    await open(t, const Size(320, 568));
+    final now = DateTime.now(), today = dayOnly(now);
+    final yesterday = dayOnly(DateTime(now.year, now.month, now.day - 1));
+    expect(find.textContaining('Сегодня · '), findsOneWidget);
+    await t.tap(find.byTooltip(S.ru.dayBack));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Вчера · '), findsOneWidget);
+    for (final k in ['1', '2']) {
+      await type(t, [k]);
+      await t.tap(find.text('Продукты').first);
+      await t.pumpAndSettle();
+      expect(t.takeException(), null);
+    }
+    expect(find.textContaining('· Вчера'), findsOneWidget);
+    expect(store.ops.map((o) => o.day), [yesterday, yesterday]);
+    await t.tap(find.byTooltip(S.ru.toToday));
+    await t.pumpAndSettle();
+    await type(t, ['3']);
+    await t.tap(find.text('Продукты').first);
+    await t.pumpAndSettle();
+    expect(store.ops.first.day, today);
+    // Календарь открывается по нажатию на день.
+    await t.tap(find.byKey(const Key('day')));
+    await t.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
+  testWidgets('основная валюта меняется в настройках', (t) async {
+    await open(t, const Size(412, 915));
+    store.addOp(
+        income: false,
+        amount: 5000000,
+        cur: Cur.vnd,
+        categoryId: 'c-food',
+        day: DateTime.now());
+    await t.pumpAndSettle();
+    await type(t, ['1', '2', ',', '5']);
+    await t.tap(find.byTooltip(S.ru.settings));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('main-VND')));
+    await t.pumpAndSettle();
+    expect(store.mainCur, Cur.vnd);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    // Ввод сразу в донгах (копейки начатой суммы отброшены), итоги тоже.
+    expect(find.text(formatMinor(12, Cur.vnd)), findsOneWidget);
+    await type(t, ['000']);
+    expect(find.text(formatMinor(12000, Cur.vnd)), findsOneWidget);
+    await t.tap(find.text('Анализ').last);
+    await t.pumpAndSettle();
+    expect(find.textContaining(formatMinor(5000000, Cur.vnd)), findsWidgets);
+    // Запись осталась в своей валюте.
+    expect((store.ops.single.amount, store.ops.single.cur), (5000000, Cur.vnd));
+  });
+
   testWidgets('переименованная категория не переводится, встроенная — да',
       (t) async {
     await open(t, const Size(412, 1800), lang: S.en);
