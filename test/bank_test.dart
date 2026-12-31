@@ -40,6 +40,21 @@ const samples = [
   ('ACB', 'ACB: TK 6529871(VND) + 2,000 luc 22:19 01/12/2026. So du 74,611. GD: ABC', 2000, Cur.vnd, 'ABC'),
   ('MoMo', 'Thanh toán thành công 35.000đ cho Circle K', -35000, Cur.vnd, null),
   ('MoMo', 'Bạn đã nhận 50.000 ₫ từ Lan', 50000, Cur.vnd, null),
+  ('BIDV', 'TK12010000123456 tai BIDV -250,000VND vao 10:15 10/11/2026. So du:5,000,000VND. ND: HIGHLANDS COFFEE', -250000, Cur.vnd, 'HIGHLANDS COFFEE'),
+  ('BIDV', 'TK 120xxx456 tại BIDV +1,250,000VND vào 10:15 10/11/2026. Số dư: 5,000,000VND. ND: NGUYEN VAN A chuyen tien', 1250000, Cur.vnd, 'NGUYEN VAN A chuyen tien'),
+  ('Thông báo BIDV', 'Thời gian giao dịch: 10:15 10/11/2026\nTài khoản thanh toán: 1201xxxx456\nSố tiền GD: -50,000 VND\nSố dư cuối: 1,234,567 VND\nNội dung giao dịch: tra sua', -50000, Cur.vnd, 'tra sua'),
+  ('Thông báo BIDV', '10:15 10/11/2026 Tài khoản thanh toán: 1201xxxx456 Số tiền GD: -50,000 VND Số dư cuối: 1,234,567 VND Nội dung giao dịch: tra sua', -50000, Cur.vnd, 'tra sua'),
+  ('MoMo', 'Bạn đã nhận được 70.000 VND; Lời nhắn: tien an', 70000, Cur.vnd, 'tien an'),
+  ('Chuyển tiền thành công', 'Bạn đã chuyển 150.000đ đến TRAN THI LAN', -150000, Cur.vnd, 'TRAN THI LAN'),
+  ('Thanh toán thành công', 'Giao dịch 35.000đ tại Highlands Coffee thành công. Số dư ví: 120.000đ', -35000, Cur.vnd, 'Highlands Coffee'),
+  ('Thanh toán thành công', 'Bạn đã thanh toán 35.000đ cho Circle K. Bạn nhận được 1 voucher', -35000, Cur.vnd, null),
+  ('Thanh toán hóa đơn thành công', 'Bạn đã thanh toán 350.000đ cho EVN HCMC', -350000, Cur.vnd, 'EVN HCMC'),
+  ('Nạp tiền điện thoại thành công', 'Bạn đã nạp 50.000đ cho số 0901234567', -50000, Cur.vnd, null),
+  ('MoMo', 'Hoàn tiền 5.000đ cho giao dịch tại Circle K', 5000, Cur.vnd, 'Circle K'),
+  ('VPBank', 'TK xxx123 -120,000VND luc 10:15 10/11/26. So du 2,000,000VND. ND SHOPEE', -120000, Cur.vnd, 'SHOPEE'),
+  ('Cake', 'Bạn vừa tiêu 99.000 ₫ tại NETFLIX', -99000, Cur.vnd, 'NETFLIX'),
+  ('Timo', 'Tài khoản vừa giảm 40.000 VND. Số dư hiện tại: 500.000 VND. Mô tả: gui xe', -40000, Cur.vnd, 'gui xe'),
+  ('Timo', 'Tài khoản Spend Account vừa tăng 1.000.000 VND. Số dư hiện tại: 1.500.000 VND. Mô tả: luong', 1000000, Cur.vnd, 'luong'),
   // Доллары и Apple Wallet
   ('Bank', r'You paid $12.50 at Starbucks', -1250, Cur.usd, null),
   ('Visa', 'Circle K\n₫45,000', -45000, Cur.vnd, 'Circle K'),
@@ -58,6 +73,18 @@ const notOperations = [
   ('900', 'Kod 1234. Pokupka 500 RUB OZON. Nikomu ne soobshchayte'),
   ('900', 'Otkaz. Nedostatochno sredstv. Pokupka 500 RUB'),
   ('Банк', 'Мы обновили приложение'),
+  // Счета, реклама и просьбы заплатить
+  ('BIDV SmartBanking', 'Hoàn tiền đến 500,000 VND khi mở thẻ tín dụng BIDV. Xem ngay!'),
+  ('BIDV SmartBanking', 'Hóa đơn điện tháng 12 của Quý khách: 350,000 VND. Hạn thanh toán 15/12'),
+  ('MoMo', 'Nhận ngay 50.000đ khi giới thiệu bạn bè'),
+  ('MoMo', 'Tặng bạn gói quà 100.000đ, mở ngay!'),
+  ('MoMo', 'Bạn có hóa đơn internet 220.000đ cần thanh toán'),
+  ('MoMo', 'Lan nhắc bạn trả 120.000đ tiền ăn trưa'),
+  ('MoMo', 'Giao dịch thanh toán 35.000đ thất bại'),
+  // Между своими счетами
+  ('Nạp tiền thành công', 'Bạn đã nạp 500.000đ vào ví MoMo từ BIDV'),
+  ('Rút tiền thành công', 'Bạn đã rút 500.000đ về BIDV'),
+  ('BIDV', 'TK 120xxx456 tại BIDV -500,000VND vào 10:15 10/11/2026. Số dư: 5,000,000VND. ND: Nap tien vi MoMo'),
 ];
 
 void main() {
@@ -93,13 +120,14 @@ void main() {
     });
 
     void push(String text, DateTime at,
-        {String title = 'Банк', bool hidden = false}) {
+        {String title = 'Банк', bool hidden = false, String? app}) {
       final q = Directory('${dir.path}/inbox')..createSync();
       File('${q.path}/${n++}.json').writeAsStringSync(jsonEncode({
         'title': title,
         'text': text,
         'at': at.millisecondsSinceEpoch,
         'hidden': hidden,
+        'app': ?app,
       }));
     }
 
@@ -113,6 +141,7 @@ void main() {
       await inbox.drain();
       final o = store.pending.single;
       expect((o.amount, o.note, o.day), (10000, 'Кофейня', DateTime.utc(2026, 12, 30)));
+      expect(o.created, day.millisecondsSinceEpoch);
       expect(inbox.log.map((e) => e.ok), [true, true]);
       expect(Directory('${dir.path}/inbox').listSync(), isEmpty);
 
@@ -121,6 +150,38 @@ void main() {
       push(text, day);
       await inbox.drain();
       expect(store.pending, isEmpty);
+    });
+
+    test('MoMo и банк об одной оплате — одна запись', () async {
+      const bidv =
+          'TK 120xxx456 tại BIDV -35,000VND vào 12:00 30/12/2026. Số dư: 500,000VND. ND: MOMO-123';
+      push(bidv, day, title: 'BIDV', app: 'com.vnpay.bidv');
+      push('Bạn đã thanh toán 35.000đ cho Circle K',
+          day.add(const Duration(seconds: 20)),
+          title: 'MoMo', app: 'com.mservice.momotransfer');
+      await inbox.drain();
+      expect(store.pending.single.note, 'Circle K');
+      expect(inbox.log.map((e) => e.ok), [true, true]);
+
+      // Вторая такая же покупка следом — уже другая, её пара тоже одна.
+      push('Bạn đã thanh toán 35.000đ cho Highlands',
+          day.add(const Duration(seconds: 90)),
+          title: 'MoMo', app: 'com.mservice.momotransfer');
+      push(bidv.replaceFirst('500,000', '465,000'),
+          day.add(const Duration(seconds: 100)),
+          title: 'BIDV', app: 'com.vnpay.bidv');
+      await inbox.drain();
+      expect(store.pending.map((o) => o.note).toSet(), {'Circle K', 'Highlands'});
+      expect(store.pending.length, 2);
+    });
+
+    test('одно приложение, две одинаковые покупки подряд — две записи', () async {
+      for (final m in [0, 2]) {
+        push('Bạn đã thanh toán 35.000đ cho Circle K',
+            day.add(Duration(minutes: m)), app: 'com.mservice.momotransfer');
+      }
+      await inbox.drain();
+      expect(store.pending.length, 2);
     });
 
     test('одинаковые покупки без остатка в разное время — разные', () async {
@@ -188,7 +249,7 @@ void main() {
           'at': day.millisecondsSinceEpoch,
         }));
       f.renameSync('${dir.path}/inbox/z.json');
-      for (var i = 0; i < 50 && store.pending.isEmpty; i++) {
+      for (var i = 0; i < 250 && store.pending.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       expect(store.pending.single.amount, 7000);

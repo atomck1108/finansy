@@ -41,7 +41,7 @@ class BankListener : NotificationListenerService() {
         if (sbn.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val e = n.extras
         val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = (e.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        val text = (e.getCharSequence(Notification.EXTRA_BIG_TEXT)?.takeIf { it.isNotBlank() }
             ?: e.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
         val at = if (n.`when` > 0) n.`when` else sbn.postTime
@@ -50,7 +50,7 @@ class BankListener : NotificationListenerService() {
         if (last.size > 50) last.remove(last.keys.first())
         save(
             JSONObject().put("title", title).put("text", text).put("at", at)
-                .put("hidden", text == redacted())
+                .put("hidden", text == redacted()).put("app", sbn.packageName)
         )
     }
 

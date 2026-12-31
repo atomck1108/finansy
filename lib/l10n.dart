@@ -376,12 +376,12 @@ class S {
   String get bankApps => _t('Какие приложения читать',
       'Đọc thông báo từ ứng dụng nào', 'Apps to read');
   String get bankAppsHint => _t(
-      'Уведомления остальных приложений не читаются. Если банк шлёт и SMS, '
-          'и уведомления, отметьте что-то одно, иначе траты задвоятся.',
-      'Thông báo của các ứng dụng khác không được đọc. Nếu ngân hàng gửi cả '
-          'SMS lẫn thông báo, chỉ chọn một để không bị ghi hai lần.',
-      'Notifications from other apps are never read. If your bank sends both '
-          "SMS and notifications, pick one so expenses aren't added twice.");
+      'Уведомления остальных приложений не читаются. Отметьте и кошелёк, '
+          'и банк: если об одной оплате сразу сообщат оба, запишется одна трата.',
+      'Thông báo của các ứng dụng khác không được đọc. Hãy chọn cả ví lẫn '
+          'ngân hàng: nếu cả hai cùng báo một giao dịch, chỉ ghi một lần.',
+      'Notifications from other apps are never read. Tick both your wallet and '
+          'your bank: if both report the same payment at once, it is added once.');
   String get search => _t('Поиск', 'Tìm kiếm', 'Search');
   String get bankLog => _t('Последние уведомления',
       'Thông báo gần đây', 'Recent notifications');

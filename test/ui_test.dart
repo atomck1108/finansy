@@ -223,7 +223,7 @@ void main() {
           };
         });
         final inbox = BankInbox(store, dir)
-          ..log = [(at: 0, text: 'Покупка 100 ₽', ok: false, hidden: true)];
+          ..log = [(at: 0, text: 'Покупка 100 ₽', ok: false, hidden: true, app: '', sum: '', op: '')];
         await t.pumpWidget(MaterialApp(
           locale: Locale(s.code),
           supportedLocales: S.locales,

@@ -48,7 +48,21 @@ final _never = RegExp(
 
 final _ad = RegExp(
     r'skidk|promokod|predlozh|odobren|oformite|потратьте|скидк|промокод|акци[яи]|предлож|одобрен|оформите|получите|'
-    r'khuyen mai|uu dai|muc phi|bieu phi|voucher|discount|offer|promo');
+    r'khuyen mai|uu dai|muc phi|bieu phi|voucher|discount|offer|promo|'
+    r'hoan tien (?:den|toi|len)\b|(?:nhan|xem|mo) ngay|gioi thieu ban|'
+    // Счёт или просьба заплатить: деньги ещё не ушли.
+    r'han thanh toan|(?:can|vui long|chua|cho) thanh toan|den han|nhac ban|yeu cau');
+
+/// Сказано, что операция прошла: слова из рекламы рядом уже не мешают.
+final _done = RegExp(
+    r'(?:thanh toan|chuyen(?: tien| khoan)?|giao dich|nhan tien) thanh cong|'
+    r'ban (?:da|vua) (?:thanh toan|chuyen|nhan)');
+
+/// Кошелёк пополнили со своей карты или вывели на неё: это не трата.
+final _own = RegExp(
+    r'\bnap (?:tien )?(?:[\d.,]+ ?(?:d|₫|vnd) )?(?:vao |tu )?(?:vi\b|momo|zalopay)|'
+    r'\brut (?:tien )?(?:[\d.,]+ ?(?:d|₫|vnd) )?(?:tu vi\b|vi\b|ve\b)|'
+    r'momo[ -]?cash[ -]?(?:in|out)');
 
 /// Порядок важен: «возврат покупки» — доход, «покупка… кэшбэк» — расход.
 final _refund = RegExp(
@@ -56,18 +70,18 @@ final _refund = RegExp(
     r'vozvrat|otmena (?:pokupki|operacii|operatsii|oplaty)|hoan tien|refund');
 
 final _purchase = RegExp(
-    r'покуп|оплат|списан|pokup|oplat|spisan|thanh toan|purchase|\bpaid\b|spent|debited|charged');
+    r'покуп|оплат|списан|pokup|oplat|spisan|thanh toan|nap tien dien thoai|\bnap\b.*cho so|purchase|\bpaid\b|spent|debited|charged');
 
 final _in = RegExp(
     r'пополн|зачисл|поступ|перевод от|вам перев|перев[её]л[аи]? вам|получен|'
     r'зарплата|аванс|popoln|zachisl|postup|perevod ot|poluchen|zarplata|выплата процентов|к[эе]шб[эе]к|'
-    r'(?<!nguoi )\bnhan\b|duoc cong|cong vao|tien vao|ghi co|'
+    r'(?<!nguoi |loi )\bnhan\b|tai khoan.{0,30} vua tang|duoc cong|cong vao|tien vao|ghi co|'
     r'received|credited|deposit|salary|top-?up|transfer from');
 
 final _out = RegExp(
     r'списал|снят|выдача|плат[её]ж|перев[оеё]|комисси|'
     r'spisal|snyat|vydacha|platezh|perevod|komissi|'
-    r'chuyen|\btru\b|\brut\b|\bmua\b|tien ra|ghi no|'
+    r'chuyen|\btieu\b|tai khoan.{0,30} vua giam|\btru\b|\brut\b|\bmua\b|tien ra|ghi no|'
     r'payment|withdraw|\bsent\b|transfer');
 
 const _marks = {
@@ -113,7 +127,7 @@ BankTx? parseBankText(String title, String body) {
       .trim();
   if (text.length > 2000) return null;
   final low = foldText(text);
-  if (_never.hasMatch(low)) return null;
+  if (_never.hasMatch(low) || _own.hasMatch(low)) return null;
 
   RegExpMatch? hit;
   var hasBalance = false;
@@ -128,7 +142,7 @@ BankTx? parseBankText(String title, String body) {
     }
     from = m.end;
   }
-  if (hit == null || (!hasBalance && _ad.hasMatch(low))) return null;
+  if (hit == null || (!hasBalance && !_done.hasMatch(low) && _ad.hasMatch(low))) return null;
 
   final cur = _cur(hit.group(3) ?? hit.group(4)!);
   final amount = _minor(hit.group(2) ?? hit.group(6)!, cur);
@@ -164,7 +178,8 @@ BankTx? parseBankText(String title, String body) {
 
 /// Назначение платежа; «GD:» у одних банков — сумма, у других — назначение.
 final _memos = [
-  RegExp(r'(?:^|[\n|.;]) *(?:nd|noi dung(?: gd| ck)?|mo ta|memo) *: *(?=\S)'),
+  RegExp(r'\b(?:noi dung(?: gd| ck| giao dich| chuyen khoan)?|loi nhan|mo ta) *: *(?=\S)'),
+  RegExp(r'(?:^|[\n|.;]) *(?:nd(?: *:|(?= ))|memo *:) *(?=\S)'),
   RegExp(r'(?:^|[\n|.;]) *gd *: *(?=[a-z])'),
   // Vietcombank: «Ref MBVCB.123456.HIGHLANDS COFFEE», номера пропускаем.
   RegExp(r'\bref[ :.]+(?:mbvcb[. ]+)?(?:\w*\d\w*[. ]+)*(?=[a-z]{3}[a-z .&-]*$)'),
@@ -176,6 +191,11 @@ final _tails = [
 final _lead = RegExp(
     r'^.*?(?:покупка|оплата|pokupka|oplata|perevod|purchase|payment|\bpaid\b|thanh toan(?: thanh cong)?)'
     r'(?: на| cho| at| for)? +');
+/// «Bạn đã chuyển … đến LAN», «Giao dịch … tại Circle K»: оставляем имя.
+final _whom = RegExp(
+    r'^(?:(?:momo: )?(?:ban|giao dich|hoan tien|tai khoan)\b.*?\b(?:tai|cho|den|tu) +)+');
+final _after = RegExp(r' (?:thanh cong|(?:luc|vao|ngay) \d.*)$');
+final _at = RegExp('^(?:tại|cho) +', caseSensitive: false);
 final _service = RegExp(
     r'^(?:(?:карт|сч[её]т|kart[ay]|sch[eyo]+t|mir|visa|tk\b|tai khoan|stk|account|card|acc\b|so tien|'
     r'ref|ma gd|ma giao dich|luc|vao luc|thoi gian|ps\b|biendong|bien dong|thong bao|'
@@ -204,6 +224,11 @@ String _note(String title, String text) {
     }
     final lead = _lead.firstMatch(foldText('$p '));
     if (lead != null) p = '$p '.substring(lead.end);
+    final whom = _whom.firstMatch(foldText(p));
+    if (whom != null) p = p.substring(whom.end);
+    p = p.trim().replaceFirst(_at, '');
+    final after = _after.firstMatch(foldText(p));
+    if (after != null) p = p.substring(0, after.start);
     p = p
         .replaceAll(RegExp(r' +'), ' ')
         .replaceAll(RegExp(r'^[ .,:-]+|(?: \.|[ ,:-])+$'), '');

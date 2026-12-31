@@ -102,12 +102,16 @@ class Op {
   final String author;
   final int created;
 
-  Op withCategory(String id) => Op(
-        id: this.id,
+  Op withCategory(String id) => _with(id, note);
+
+  Op withNote(String note) => _with(categoryId, note);
+
+  Op _with(String category, String note) => Op(
+        id: id,
         income: income,
         amount: amount,
         cur: cur,
-        categoryId: id,
+        categoryId: category,
         day: day,
         rates: rates,
         note: note,

@@ -275,6 +275,7 @@ class Store extends ChangeNotifier {
     required DateTime day,
     String note = '',
     String? id,
+    int? created,
   }) {
     final op = Op(
       id: id ?? randomId(),
@@ -286,7 +287,7 @@ class Store extends ChangeNotifier {
       rates: ratesInfo.rates,
       note: note.trim(),
       author: deviceName,
-      created: DateTime.now().millisecondsSinceEpoch,
+      created: created ?? DateTime.now().millisecondsSinceEpoch,
     );
     _put(op.id, Rec.kindOp, op.toData());
     return op;
