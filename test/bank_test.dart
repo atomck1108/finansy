@@ -46,6 +46,12 @@ const samples = [
   ('BIDV', 'TK 120xxx456 tại BIDV +1,250,000VND vào 10:15 10/11/2026. Số dư: 5,000,000VND. ND: NGUYEN VAN A chuyen tien', 1250000, Cur.vnd, 'NGUYEN VAN A chuyen tien'),
   ('Thông báo BIDV', 'Thời gian giao dịch: 10:15 10/11/2026\nTài khoản thanh toán: 1201xxxx456\nSố tiền GD: -50,000 VND\nSố dư cuối: 1,234,567 VND\nNội dung giao dịch: tra sua', -50000, Cur.vnd, 'tra sua'),
   ('Thông báo BIDV', '10:15 10/11/2026 Tài khoản thanh toán: 1201xxxx456 Số tiền GD: -50,000 VND Số dư cuối: 1,234,567 VND Nội dung giao dịch: tra sua', -50000, Cur.vnd, 'tra sua'),
+  // SmartBanking на английском: вид настоящий, имена и номера вымышлены.
+  ('SmartBanking', 'Transaction time: 10:15 10/11/2026\nAccounts: 1201234567\nTransaction amount: -50,000 VND\nEnding balance: 1,234,567 VND\nTransaction note: MB-TKThe 0901234567_Tran Thi Lan, tai VPBank. ND NGUYEN VAN A Transfer -CTLNHIDO000012345678901\nTransaction code: 0123AbcD-4EfgH5ijK', -50000, Cur.vnd, 'Tran Thi Lan'),
+  ('SmartBanking', 'Transaction time: 10:15 10/11/2026\nAccounts: 1201234567\nTransaction amount: -50,000 VND\nEnding balance: 1,234,567 VND\nTransaction note: MB-TKThe 0901234567_Tran Thi Lan, tai VPBank. ND tra sua -CTLNHIDO000012345678901\nTransaction code: 0123AbcD-4EfgH5ijK', -50000, Cur.vnd, 'Tran Thi Lan · tra sua'),
+  ('SmartBanking', 'Transaction time: 10:15 10/11/2026\nAccounts: 1201234567\nTransaction amount: +50,000 VND\nEnding balance: 1,234,567 VND\nTransaction note: NGUYEN VAN A chuyen tien\nTransaction code: 0123AbcD-4EfgH5ijK', 50000, Cur.vnd, 'NGUYEN VAN A chuyen tien'),
+  ('SmartBanking', 'Transaction time: 10:15 10/11/2026\nAccounts: 1201234567\nTransaction amount: -50,000 VND\nEnding balance: 1,234,567 VND\nTransaction note: HIGHLANDS COFFEE\nTransaction code: 0123AbcD-4EfgH5ijK', -50000, Cur.vnd, 'HIGHLANDS COFFEE'),
+  ('Thông báo BIDV', 'Số tiền GD: -50,000 VND\nSố dư cuối: 1,234,567 VND\nNội dung giao dịch: MB-TKThe 0901234567_Tran Thi Lan, tai VPBank. ND NGUYEN VAN A chuyen tien', -50000, Cur.vnd, 'Tran Thi Lan'),
   ('MoMo', 'Bạn đã nhận được 70.000 VND; Lời nhắn: tien an', 70000, Cur.vnd, 'tien an'),
   ('Chuyển tiền thành công', 'Bạn đã chuyển 150.000đ đến TRAN THI LAN', -150000, Cur.vnd, 'TRAN THI LAN'),
   ('Thanh toán thành công', 'Giao dịch 35.000đ tại Highlands Coffee thành công. Số dư ví: 120.000đ', -35000, Cur.vnd, 'Highlands Coffee'),

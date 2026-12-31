@@ -181,11 +181,22 @@ final _memos = [
   RegExp(r'\b(?:noi dung(?: gd| ck| giao dich| chuyen khoan)?|loi nhan|mo ta) *: *(?=\S)'),
   RegExp(r'(?:^|[\n|.;]) *(?:nd(?: *:|(?= ))|memo *:) *(?=\S)'),
   RegExp(r'(?:^|[\n|.;]) *gd *: *(?=[a-z])'),
+  RegExp(r'\b(?:transaction (?:note|content|description)|description|remarks?) *: *(?=\S)'),
   // Vietcombank: «Ref MBVCB.123456.HIGHLANDS COFFEE», номера пропускаем.
   RegExp(r'\bref[ :.]+(?:mbvcb[. ]+)?(?:\w*\d\w*[. ]+)*(?=[a-z]{3}[a-z .&-]*$)'),
 ];
+
+/// BIDV: «MB-TKThe 0901234567_Tran Thi Lan, tai VPBank. ND NGUYEN VAN A
+/// Transfer -CTLNHIDO0001». Нужен получатель, а не свой счёт и своё имя.
+final _payee = RegExp(
+    r'(?:\bmb ?- ?)?\btk ?the *[a-z0-9]+_([^,\n|;]+?) *(?:, *tai [^.\n]*)?(?:\. *(?:nd\b[ :]*)?|\n|$)');
+
+/// Текст перевода, который банк подставляет сам.
+final _autoMemo = RegExp(r'^(?:[A-Z ]+ )?(?:[Tt]ransfer|[Cc]huyen (?:tien|khoan))$');
 final _tails = [
-  RegExp(r'(?:доступн|баланс|остат|dostupno|balans|ostat|so du|\bsd\b|balance|получатель|poluchatel)[^\n|;]*'),
+  RegExp(r'[ -]*\bctln\w+'),
+  RegExp(r'\btransaction code *:[^\n]*'),
+  RegExp(r'(?:доступн|баланс|остат|dostupno|balans|ostat|so du|\bsd\b|(?:ending |available |current )?balance|получатель|poluchatel)[^\n|;]*'),
   RegExp(r'(?:карта|сч[её]т|karta|sch[eyo]+t) ?\*\d+'),
 ];
 final _lead = RegExp(
@@ -198,7 +209,7 @@ final _after = RegExp(r' (?:thanh cong|(?:luc|vao|ngay) \d.*)$');
 final _at = RegExp('^(?:tại|cho) +', caseSensitive: false);
 final _service = RegExp(
     r'^(?:(?:карт|сч[её]т|kart[ay]|sch[eyo]+t|mir|visa|tk\b|tai khoan|stk|account|card|acc\b|so tien|'
-    r'ref|ma gd|ma giao dich|luc|vao luc|thoi gian|ps\b|biendong|bien dong|thong bao|'
+    r'ref|ma gd|ma giao dich|transaction (?:time|amount|code|note)|luc|vao luc|thoi gian|ps\b|biendong|bien dong|thong bao|'
     r'получатель|к[эе]шб[эе]к).*'
     r'|(?:покупка|оплата|списание|перевод(?: по сбп)?|пополнение|зачисление|'
     r'поступление|возврат(?: средств)?|на|pokupka|oplata|spisanie|perevod|'
@@ -207,14 +218,21 @@ final _service = RegExp(
 
 /// Что останется показать человеку: без остатка, номеров карт и дат.
 String _note(String title, String text) {
-  final low = foldText(text);
+  var low = foldText(text);
+  final parts = <String>[];
+  final payee = _payee.firstMatch(low);
+  if (payee != null) {
+    final at = payee.start + payee.group(0)!.indexOf('_') + 1;
+    parts.add(text.substring(at, at + payee.group(1)!.length).trim());
+    text = text.substring(payee.end);
+    low = foldText(text);
+  }
   final memo = _memos.map((m) => m.firstMatch(low)).nonNulls.firstOrNull;
   final src = memo != null
       ? text.substring(memo.end)
       : text.startsWith(title.trim())
           ? text.substring(title.trim().length)
           : text;
-  final parts = <String>[];
   for (final raw in src.split(RegExp(r'\n|\||;|(?<=\S{3})\. |\.$'))) {
     // Остаток, карту и слово «покупка» убираем, магазин оставляем.
     var p = raw.trim().replaceAll(RegExp(r' +'), ' ');
@@ -233,6 +251,7 @@ String _note(String title, String text) {
         .replaceAll(RegExp(r' +'), ' ')
         .replaceAll(RegExp(r'^[ .,:-]+|(?: \.|[ ,:-])+$'), '');
     if (p.length < 2 || _service.hasMatch(foldText(p))) continue;
+    if (payee != null && _autoMemo.hasMatch(p)) continue;
     parts.add(p);
   }
   // Заголовок полезен, когда в тексте одна сумма: там бывает магазин.
