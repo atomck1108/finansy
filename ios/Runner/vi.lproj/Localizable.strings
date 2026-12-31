@@ -1,0 +1,5 @@
+"Add bank message" = "Thêm tin nhắn ngân hàng";
+"Adds an expense or income from a bank notification or SMS." = "Thêm khoản chi hoặc thu từ thông báo hay SMS của ngân hàng.";
+"Title" = "Tiêu đề";
+"Message" = "Nội dung";
+"Add bank message: ${header} ${message}" = "Thêm tin nhắn ngân hàng: ${header} ${message}";

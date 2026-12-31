@@ -343,6 +343,97 @@ class S {
       'Đây không phải tệp của ứng dụng “$appName”',
       "This isn't a file from the “$appName” app");
 
+  // ---- Уведомления банков ----
+
+  String get bankTitle => _t('Траты из уведомлений банка',
+      'Chi tiêu từ thông báo ngân hàng', 'Expenses from bank notifications');
+  String get bankHint => _t(
+      'Сумма записывается сама, останется выбрать категорию',
+      'Số tiền được ghi tự động, bạn chỉ cần chọn danh mục',
+      'Amounts are added automatically, you only pick a category');
+  String pending(int n) => _t('Ждут категории: $n',
+      'Chờ chọn danh mục: $n', 'Waiting for a category: $n');
+  String get pendingTitle =>
+      _t('Выберите категории', 'Chọn danh mục', 'Pick categories');
+  String get pendingEmpty => _t('Всё разобрано', 'Đã xong hết', 'All done');
+  String get notExpense =>
+      _t('Не записывать', 'Không ghi', "Don't record");
+  String get bankAccess => _t('Доступ к уведомлениям',
+      'Quyền đọc thông báo', 'Notification access');
+  String get bankAccessOn => _t('Включён', 'Đã bật', 'On');
+  String get bankAccessOff => _t(
+      'Выключен. Нажмите и включите «$appName»',
+      'Đang tắt. Nhấn để bật cho “$appName”',
+      'Off. Tap to turn it on for “$appName”');
+  String get bankRestricted => _t(
+      'Переключатель не нажимается? Откройте сведения о приложении, '
+          'в меню ⋮ выберите «Разрешить ограниченные настройки» и вернитесь.',
+      'Không bật được? Mở thông tin ứng dụng, trong menu ⋮ chọn '
+          '“Cho phép chế độ cài đặt bị hạn chế” rồi quay lại.',
+      "Can't turn it on? Open the app info, choose “Allow restricted "
+          'settings” in the ⋮ menu, then come back.');
+  String get appInfo => _t('Сведения о приложении', 'Thông tin ứng dụng', 'App info');
+  String get bankApps => _t('Какие приложения читать',
+      'Đọc thông báo từ ứng dụng nào', 'Apps to read');
+  String get bankAppsHint => _t(
+      'Уведомления остальных приложений не читаются. Если банк шлёт и SMS, '
+          'и уведомления, отметьте что-то одно, иначе траты задвоятся.',
+      'Thông báo của các ứng dụng khác không được đọc. Nếu ngân hàng gửi cả '
+          'SMS lẫn thông báo, chỉ chọn một để không bị ghi hai lần.',
+      'Notifications from other apps are never read. If your bank sends both '
+          "SMS and notifications, pick one so expenses aren't added twice.");
+  String get search => _t('Поиск', 'Tìm kiếm', 'Search');
+  String get bankLog => _t('Последние уведомления',
+      'Thông báo gần đây', 'Recent notifications');
+  String get bankLogEmpty => _t(
+      'Пока ничего не приходило', 'Chưa có thông báo nào', 'Nothing yet');
+  String get bankLogHint => _t(
+      'Хранятся только на этом телефоне. Нажмите, чтобы скопировать текст.',
+      'Chỉ lưu trên điện thoại này. Nhấn để sao chép nội dung.',
+      'Kept on this phone only. Tap to copy the text.');
+  String get recognized => _t('Записано', 'Đã ghi', 'Added');
+  String get notRecognized =>
+      _t('Операция не найдена', 'Không thấy giao dịch', 'No transaction found');
+  String get copied => _t('Скопировано', 'Đã sao chép', 'Copied');
+  String get hiddenText => _t(
+      'Вместо текста «Конфиденциальные данные скрыты»? Выключите '
+          '«Улучшенные уведомления» в настройках телефона.',
+      'Nội dung bị ẩn vì là thông tin nhạy cảm? Hãy tắt “Thông báo nâng cao” '
+          'trong cài đặt điện thoại.',
+      'See “Sensitive notification content hidden” instead of the text? Turn '
+          'off “Enhanced notifications” in the phone settings.');
+  String get iosSteps => _t(
+      'iPhone не даёт приложениям читать чужие уведомления, но это умеют '
+          '«Команды». Настройте один раз (нужна iOS 27):\n\n'
+          '1. Откройте «Команды» → «Автоматизация» → «+».\n'
+          '2. Выберите «Уведомление» и укажите приложение банка.\n'
+          '3. Добавьте действие «Добавить сообщение банка».\n'
+          '4. В «Заголовок» подставьте Title уведомления, в «Текст» — Body.\n'
+          '5. Оставьте немедленный запуск без вопросов.\n\n'
+          'На iOS 17–26 вместо уведомления выберите «Сообщение» (SMS банка) '
+          'или «Транзакция» (оплата через Apple Pay) и передайте в «Текст» '
+          'сообщение либо сумму и магазин.',
+      'iPhone không cho ứng dụng đọc thông báo của ứng dụng khác, nhưng Phím '
+          'tắt làm được. Cài một lần (cần iOS 27):\n\n'
+          '1. Mở Phím tắt → Tự động hóa → “+”.\n'
+          '2. Chọn Thông báo và chọn ứng dụng ngân hàng.\n'
+          '3. Thêm tác vụ “Thêm tin nhắn ngân hàng”.\n'
+          '4. Ở “Tiêu đề” chọn Title của thông báo, ở “Nội dung” chọn Body.\n'
+          '5. Để chạy ngay, không cần hỏi.\n\n'
+          'Với iOS 17–26, thay thông báo bằng Tin nhắn (SMS ngân hàng) hoặc '
+          'Giao dịch (Apple Pay) và đưa tin nhắn, hoặc số tiền và cửa hàng, '
+          'vào “Nội dung”.',
+      "iPhone doesn't let apps read other apps' notifications, but Shortcuts "
+          'can. Set it up once (iOS 27 required):\n\n'
+          '1. Open Shortcuts → Automation → “+”.\n'
+          "2. Choose Notification and pick your bank's app.\n"
+          '3. Add the “Add bank message” action.\n'
+          "4. Set “Title” to the notification's Title and “Message” to Body.\n"
+          '5. Keep it running immediately, without asking.\n\n'
+          'On iOS 17–26 use Message (bank SMS) or Transaction (Apple Pay) '
+          'instead, and pass the message, or the amount and merchant, '
+          'to “Message”.');
+
   // ---- QR ----
 
   String get linkPhones =>

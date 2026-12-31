@@ -1,19 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../bank/bank_inbox.dart';
 import '../core/store.dart';
 import '../l10n.dart';
 import '../sync/engine.dart';
 import 'analysis_page.dart';
+import 'bank_page.dart';
 import 'entry_page.dart';
 import 'forecast_page.dart';
 import 'history_page.dart';
 import 'settings_page.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.store, required this.engine});
+  const Home(
+      {super.key,
+      required this.store,
+      required this.engine,
+      required this.inbox});
 
   final Store store;
   final SyncEngine engine;
+  final BankInbox inbox;
 
   @override
   State<Home> createState() => _HomeState();
@@ -58,6 +65,12 @@ class _HomeState extends State<Home> {
                 title: Text(s.saveFailed),
                 subtitle: Text(s.saveFailedHint),
               ),
+            if (store.pending.isNotEmpty)
+              _PendingBanner(
+                count: store.pending.length,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PendingPage(store: store))),
+              ),
             Expanded(
               child: IndexedStack(
                 index: _tab,
@@ -92,7 +105,53 @@ class _HomeState extends State<Home> {
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) =>
-          SettingsPage(store: widget.store, engine: widget.engine)));
+          SettingsPage(
+              store: widget.store,
+              engine: widget.engine,
+              inbox: widget.inbox)));
+}
+
+/// Полоса над экраном: есть траты из банка без категории.
+class _PendingBanner extends StatelessWidget {
+  const _PendingBanner({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Material(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Row(children: [
+              const SizedBox(width: 12),
+              Icon(Icons.notifications_active_outlined,
+                  size: 20, color: scheme.onTertiaryContainer),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(S.of(context).pending(count),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onTertiaryContainer)),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onTertiaryContainer),
+              const SizedBox(width: 8),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Состояние связи с другим телефоном; скрыта, пока телефоны не связаны.

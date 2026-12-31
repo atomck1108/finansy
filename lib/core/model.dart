@@ -102,6 +102,19 @@ class Op {
   final String author;
   final int created;
 
+  Op withCategory(String id) => Op(
+        id: this.id,
+        income: income,
+        amount: amount,
+        cur: cur,
+        categoryId: id,
+        day: day,
+        rates: rates,
+        note: note,
+        author: author,
+        created: created,
+      );
+
   double inCur(Cur to) => rates.convert(amount, cur, to);
 
   Map<String, dynamic> toData() => {

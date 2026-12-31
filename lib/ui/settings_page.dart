@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../bank/bank_inbox.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/rates_api.dart';
@@ -15,14 +16,20 @@ import '../core/store.dart';
 import '../l10n.dart';
 import '../sync/channel.dart';
 import '../sync/engine.dart';
+import 'bank_page.dart';
 import 'common.dart';
 import 'entry_page.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.store, required this.engine});
+  const SettingsPage(
+      {super.key,
+      required this.store,
+      required this.engine,
+      required this.inbox});
 
   final Store store;
   final SyncEngine engine;
+  final BankInbox inbox;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -33,6 +40,15 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               ..._language(context),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: Text(S.of(context).bankTitle),
+                subtitle: Text(S.of(context).bankHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => BankPage(inbox: inbox))),
+              ),
               ..._phones(context),
               ..._rates(context),
               ..._categories(context),

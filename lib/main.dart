@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'bank/bank_inbox.dart';
 import 'core/rates_api.dart';
 import 'core/store.dart';
 import 'l10n.dart';
@@ -31,7 +32,9 @@ Future<void> main() async {
     final store = await Store.open(File('${dir.path}/ledger.json'),
         deviceName: await _deviceName());
     runApp(FinansyApp(
-        store: store, engine: SyncEngine(store, discovery: NsdDiscovery())));
+        store: store,
+        engine: SyncEngine(store, discovery: NsdDiscovery()),
+        inbox: BankInbox(store, dir)));
   } on StoreDamaged catch (e) {
     runApp(MaterialApp(
       supportedLocales: S.locales,
@@ -51,10 +54,15 @@ Future<void> main() async {
 }
 
 class FinansyApp extends StatefulWidget {
-  const FinansyApp({super.key, required this.store, required this.engine});
+  const FinansyApp(
+      {super.key,
+      required this.store,
+      required this.engine,
+      required this.inbox});
 
   final Store store;
   final SyncEngine engine;
+  final BankInbox inbox;
 
   @override
   State<FinansyApp> createState() => _FinansyAppState();
@@ -88,6 +96,7 @@ class _FinansyAppState extends State<FinansyApp> with WidgetsBindingObserver {
 
   void _resume() {
     _enqueue(widget.engine.start);
+    unawaited(widget.inbox.start());
     unawaited(_refreshRates());
   }
 
@@ -125,7 +134,10 @@ class _FinansyAppState extends State<FinansyApp> with WidgetsBindingObserver {
           locale: lang == null ? null : Locale(lang),
           supportedLocales: S.locales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: Home(store: widget.store, engine: widget.engine),
+          home: Home(
+              store: widget.store,
+              engine: widget.engine,
+              inbox: widget.inbox),
         ),
       );
 }

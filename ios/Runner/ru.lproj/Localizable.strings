@@ -1,0 +1,5 @@
+"Add bank message" = "Добавить сообщение банка";
+"Adds an expense or income from a bank notification or SMS." = "Добавляет трату или доход из уведомления или SMS банка.";
+"Title" = "Заголовок";
+"Message" = "Текст";
+"Add bank message: ${header} ${message}" = "Добавить сообщение банка: ${header} ${message}";

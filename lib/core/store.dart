@@ -196,6 +196,26 @@ class Store extends ChangeNotifier {
           return c != 0 ? c : b.id.compareTo(a.id);
         });
 
+  /// Траты из уведомлений банка, которым ещё не выбрали категорию.
+  List<Op> get pending => [
+        for (final o in ops)
+          if (o.categoryId.isEmpty) o,
+      ];
+
+  /// Категория последней операции с тем же описанием.
+  String? suggestCategory(Op op) {
+    if (op.note.isEmpty) return null;
+    for (final o in ops) {
+      if (o.categoryId.isNotEmpty &&
+          o.income == op.income &&
+          o.note == op.note &&
+          _recs[o.categoryId]?.deleted == false) {
+        return o.categoryId;
+      }
+    }
+    return null;
+  }
+
   Map<String, Category> get _catMap => _cats ??= {
         for (final r in _recs.values)
           if (r.kind == Rec.kindCategory) r.id: ?Category.tryParse(r),
@@ -254,9 +274,10 @@ class Store extends ChangeNotifier {
     required String categoryId,
     required DateTime day,
     String note = '',
+    String? id,
   }) {
     final op = Op(
-      id: randomId(),
+      id: id ?? randomId(),
       income: income,
       amount: amount,
       cur: cur,

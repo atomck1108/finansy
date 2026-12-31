@@ -1,0 +1,5 @@
+"Add bank message" = "Add bank message";
+"Adds an expense or income from a bank notification or SMS." = "Adds an expense or income from a bank notification or SMS.";
+"Title" = "Title";
+"Message" = "Message";
+"Add bank message: ${header} ${message}" = "Add bank message: ${header} ${message}";

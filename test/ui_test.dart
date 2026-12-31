@@ -1,12 +1,15 @@
 import 'dart:io';
 
+import 'package:finansy/bank/bank_inbox.dart';
 import 'package:finansy/core/model.dart';
 import 'package:finansy/core/money.dart';
 import 'package:finansy/core/store.dart';
 import 'package:finansy/sync/engine.dart';
 import 'package:finansy/l10n.dart';
+import 'package:finansy/ui/bank_page.dart';
 import 'package:finansy/ui/home.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -30,7 +33,10 @@ void main() {
         locale: Locale(lang!),
         supportedLocales: S.locales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Home(store: store, engine: SyncEngine(store)),
+        home: Home(
+            store: store,
+            engine: SyncEngine(store),
+            inbox: BankInbox(store, dir)),
       ),
     ));
     await t.pumpAndSettle();
@@ -123,7 +129,8 @@ void main() {
       }
       await t.tap(find.byTooltip(s.settings));
       await t.pumpAndSettle();
-      expect(find.text(s.showQr), findsOneWidget);
+      await t.scrollUntilVisible(find.text(s.showQr), 100,
+          scrollable: find.byType(Scrollable).last);
       for (var i = 0; i < 8; i++) {
         await t.drag(find.byType(ListView).last, const Offset(0, -300));
         await t.pumpAndSettle();
@@ -162,4 +169,81 @@ void main() {
     expect(S.vi.category(store.category('c-food')), 'Market');
     expect(store.category('c-food').emoji, '🛒');
   });
+
+  testWidgets('трата из банка: одно нажатие на категорию', (t) async {
+    await open(t, const Size(320, 568));
+    Op bank(String id, String note) => store.addOp(
+        id: id,
+        income: false,
+        amount: 5200000,
+        cur: Cur.vnd,
+        categoryId: '',
+        day: DateTime.now(),
+        note: note);
+    bank('n-1', 'HIGHLANDS COFFEE');
+    bank('n-2', 'Перевод себе');
+    await t.pumpAndSettle();
+    expect(t.takeException(), null);
+    await t.tap(find.text('Ждут категории: 2'));
+    await t.pumpAndSettle();
+    final cafe = find.descendant(
+        of: find.byKey(const ValueKey('n-1')), matching: find.text('🍜 Кафе'));
+    await t.scrollUntilVisible(cafe, 100,
+        scrollable: find.byType(Scrollable).last);
+    await t.pumpAndSettle();
+    await t.tap(cafe);
+    await t.pumpAndSettle();
+    expect(store.category(store.ops.firstWhere((o) => o.id == 'n-1').categoryId).id,
+        'c-cafe');
+    final skip = find.byTooltip('Не записывать');
+    await t.ensureVisible(skip);
+    await t.pumpAndSettle();
+    await t.tap(skip);
+    await t.pumpAndSettle();
+    expect(find.text('Всё разобрано'), findsOneWidget);
+    expect(store.ops.length, 1);
+    expect(t.takeException(), null);
+  });
+
+  for (final s in S.all) {
+    for (final ios in [true, false]) {
+      testWidgets('уведомления банков, ${s.code}, ${ios ? 'iPhone' : 'Android'}',
+          (t) async {
+        await open(t, const Size(320, 568), lang: s);
+        List<Object?>? saved;
+        const channel = MethodChannel('finansy/bank');
+        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+            (call) async {
+          if (call.method == 'choose') saved = call.arguments as List;
+          return switch (call.method) {
+            'access' => false,
+            'chosen' => <String>[],
+            'installed' => {'a.notes': 'Aaa', 'ru.sber': 'СберБанк'},
+            _ => null,
+          };
+        });
+        final inbox = BankInbox(store, dir)
+          ..log = [(at: 0, text: 'Покупка 100 ₽', ok: false)];
+        await t.pumpWidget(MaterialApp(
+          locale: Locale(s.code),
+          supportedLocales: S.locales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: BankPage(inbox: inbox, ios: ios),
+        ));
+        await t.pumpAndSettle();
+        expect(t.takeException(), null);
+        await t.scrollUntilVisible(
+            ios ? find.text('Покупка 100 ₽') : find.text('Aaa'), 200,
+            scrollable: find.byType(Scrollable).first);
+        expect(t.takeException(), null);
+        if (ios) return;
+        // Банк выше остальных приложений.
+        expect(t.getTopLeft(find.text('СберБанк')).dy,
+            lessThan(t.getTopLeft(find.text('Aaa')).dy));
+        await t.tap(find.text('СберБанк'));
+        await t.pumpAndSettle();
+        expect(saved, ['ru.sber']);
+      });
+    }
+  }
 }
