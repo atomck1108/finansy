@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/money.dart';
 import '../core/stats.dart';
 import '../core/store.dart';
+import '../l10n.dart';
 import 'common.dart';
 
 /// Сколько получится откладывать: сейчас и при другом доходе.
@@ -32,7 +33,7 @@ class _ForecastPageState extends State<ForecastPage> {
     final store = widget.store, view = store.viewCur;
     final avg = Averages(store.ops, DateTime.now(), view);
     final theme = Theme.of(context), scheme = theme.colorScheme;
-    final cur = _cur ?? view;
+    final cur = _cur ?? view, s = S.of(context);
     double? typed(TextEditingController c) {
       final v = parseAmount(c.text, cur);
       return v == null ? null : store.ratesInfo.rates.convert(v, cur, view);
@@ -56,23 +57,19 @@ class _ForecastPageState extends State<ForecastPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('При текущих тратах и доходах',
+              Text(s.atCurrent,
                   style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               if (avg.empty)
-                const Text('Запишите первые траты и доходы — '
-                    'здесь появится средний месяц.')
+                Text(s.forecastEmpty)
               else ...[
-                ValueRow('Доход в месяц', formatMajor(avg.income, view)),
-                ValueRow('Расход в месяц', formatMajor(avg.expense, view)),
+                ValueRow(s.incomePerMonth, s.major(avg.income, view)),
+                ValueRow(s.expensePerMonth, s.major(avg.expense, view)),
                 const Divider(),
                 _Savings(income: avg.income, expense: avg.expense, view: view),
                 const SizedBox(height: 8),
                 Text(
-                  avg.rough
-                      ? 'Записи всего за ${avg.days} дн., оценка грубая: разовые '
-                          'траты учтены один раз, повторяющиеся — на весь месяц.'
-                      : 'В среднем за последние ${avg.days} дн.',
+                  avg.rough ? s.rough(avg.days) : s.average(avg.days),
                   style: muted,
                 ),
               ],
@@ -84,14 +81,14 @@ class _ForecastPageState extends State<ForecastPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Если доход будет другим', style: theme.textTheme.titleMedium),
+              Text(s.ifOtherIncome, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                   child: _MoneyField(
                     key: const Key('whatif-income'),
                     controller: _income,
-                    label: 'Доход в месяц',
+                    label: s.incomePerMonth,
                     invalid: _income.text.isNotEmpty && income == null,
                     onChanged: () => setState(() {}),
                   ),
@@ -103,17 +100,14 @@ class _ForecastPageState extends State<ForecastPage> {
               _MoneyField(
                 key: const Key('whatif-expense'),
                 controller: _expense,
-                label: 'Расход в месяц',
-                hint: 'средний ${formatMajor(avgHere, cur)}',
+                label: s.expensePerMonth,
+                hint: s.averageHint(s.major(avgHere, cur)),
                 invalid: expense == null,
                 onChanged: () => setState(() {}),
               ),
               const SizedBox(height: 12),
               if (income == null)
-                Text(
-                    'Введите доход. Если расход не указан, '
-                    'возьму ваш средний.',
-                    style: muted)
+                Text(s.enterIncome, style: muted)
               else if (expense != null)
                 _Savings(income: income, expense: expense, view: view),
             ],
@@ -148,7 +142,7 @@ class _MoneyField extends StatelessWidget {
           hintText: hint,
           floatingLabelBehavior:
               hint == null ? null : FloatingLabelBehavior.always,
-          errorText: invalid ? 'Проверьте сумму' : null,
+          errorText: invalid ? S.of(context).checkAmount : null,
         ),
         onChanged: (_) => onChanged(),
       );
@@ -165,21 +159,21 @@ class _Savings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final perMonth = income - expense;
+    final perMonth = income - expense, s = S.of(context);
     if (perMonth < 0) {
-      return ValueRow('Не хватает в месяц', formatMajor(-perMonth, view),
+      return ValueRow(s.shortPerMonth, s.major(-perMonth, view),
           strong: true, color: scheme.error);
     }
     final share = income > 0 ? ' (${formatPercent(perMonth / income)})' : '';
     return Column(children: [
-      ValueRow('Откладывать в месяц$share', formatMajor(perMonth, view),
+      ValueRow('${s.savePerMonth}$share', s.major(perMonth, view),
           strong: true, color: scheme.primary),
-      for (final (n, label) in const [
-        (3, 'За 3 месяца'),
-        (6, 'За полгода'),
-        (12, 'За год'),
+      for (final (n, label) in [
+        (3, s.in3Months),
+        (6, s.in6Months),
+        (12, s.inYear),
       ])
-        ValueRow(label, formatMajor(forecast(income, expense, n), view)),
+        ValueRow(label, s.major(forecast(income, expense, n), view)),
     ]);
   }
 }

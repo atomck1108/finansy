@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/store.dart';
+import '../l10n.dart';
 import 'common.dart';
 
 /// Быстрый ввод: набрать сумму и нажать категорию — операция записана.
@@ -88,13 +89,14 @@ class _EntryPageState extends State<EntryPage> {
   }
 
   Future<void> _editNote() async {
-    final text = await askText(context, 'Заметка', _note);
+    final text = await askText(context, S.of(context).note, _note);
     if (text != null) setState(() => _note = text.trim());
   }
 
   /// Строка под суммой: подтверждение записи, пересчёт или подсказка.
   /// Не всплывает поверх клавиш, чтобы траты можно было вводить подряд.
   Widget _status(ThemeData theme, int? amount) {
+    final s = S.of(context);
     final scheme = theme.colorScheme;
     final last = _last;
     if (last != null) {
@@ -105,7 +107,8 @@ class _EntryPageState extends State<EntryPage> {
           Icon(Icons.check, size: 18, color: scheme.primary),
           const SizedBox(width: 4),
           Flexible(
-            child: Text('${c.name}: ${formatMinor(last.amount, last.cur)}',
+            child: Text(
+                '${s.category(c)}: ${s.minor(last.amount, last.cur)}',
                 maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           TextButton(
@@ -114,19 +117,19 @@ class _EntryPageState extends State<EntryPage> {
               store.deleteOp(last.id);
               setState(() => _last = null);
             },
-            child: const Text('Отменить'),
+            child: Text(s.undo),
           ),
         ],
       );
     }
     final text = _needAmount
-        ? 'Сначала наберите сумму'
+        ? s.amountFirst
         : amount == null
-            ? 'Сумма, затем категория'
+            ? s.amountThenCategory
             : [
                 for (final c in Cur.values)
                   if (c != cur)
-                    '≈ ${formatMajor(store.ratesInfo.rates.convert(amount, cur, c), c)}',
+                    '≈ ${s.major(store.ratesInfo.rates.convert(amount, cur, c), c)}',
               ].join('   ');
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -138,7 +141,7 @@ class _EntryPageState extends State<EntryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = Theme.of(context), s = S.of(context);
     final amount = parseAmount(_raw, cur);
     final cats = store.categories(income: widget.income);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -154,7 +157,7 @@ class _EntryPageState extends State<EntryPage> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  '${prettyInput(_raw)}\u00A0${cur.sign}',
+                  '${prettyInput(_raw, mark: s.mark)}\u00A0${cur.sign}',
                   key: const Key('amount'),
                   style: theme.textTheme.displayMedium?.copyWith(
                     fontWeight: FontWeight.w600,
@@ -175,7 +178,7 @@ class _EntryPageState extends State<EntryPage> {
                     child: Row(children: [
                       ActionChip(
                         avatar: const Icon(Icons.event, size: 18),
-                        label: Text(dayTitle(_day ?? DateTime.now())),
+                        label: Text(s.day(_day ?? DateTime.now())),
                         onPressed: () async {
                           final d =
                               await pickDay(context, _day ?? DateTime.now());
@@ -185,7 +188,7 @@ class _EntryPageState extends State<EntryPage> {
                       const SizedBox(width: 6),
                       ActionChip(
                         avatar: const Icon(Icons.notes, size: 18),
-                        label: Text(_note.isEmpty ? 'Заметка' : _note),
+                        label: Text(_note.isEmpty ? s.note : _note),
                         onPressed: _editNote,
                       ),
                     ]),
@@ -232,9 +235,9 @@ class _EntryPageState extends State<EntryPage> {
                               k == '<' ? () => setState(() => _raw = '') : null,
                           child: Center(
                             child: k == '<'
-                                ? const Icon(Icons.backspace_outlined,
-                                    semanticLabel: 'Стереть')
-                                : Text(k,
+                                ? Icon(Icons.backspace_outlined,
+                                    semanticLabel: s.erase)
+                                : Text(k == ',' ? s.mark : k,
                                     style: theme.textTheme.headlineSmall),
                           ),
                         ),
@@ -276,7 +279,7 @@ class _CategoryTile extends StatelessWidget {
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(category.name,
+                child: Text(S.of(context).category(category),
                     maxLines: 1,
                     style: TextStyle(
                         fontSize: 13,
@@ -331,10 +334,10 @@ class _TextDialogState extends State<_TextDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Отмена')),
+              child: Text(S.of(context).cancel)),
           FilledButton(
               onPressed: () => Navigator.pop(context, _c.text),
-              child: const Text('Готово')),
+              child: Text(S.of(context).done)),
         ],
       );
 }

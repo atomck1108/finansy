@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'core/rates_api.dart';
 import 'core/store.dart';
+import 'l10n.dart';
 import 'sync/discovery_nsd.dart';
 import 'sync/engine.dart';
 import 'ui/home.dart';
@@ -33,11 +34,15 @@ Future<void> main() async {
         store: store, engine: SyncEngine(store, discovery: NsdDiscovery())));
   } on StoreDamaged catch (e) {
     runApp(MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('$e\n\nПриложение ничего не изменило в этом файле.'),
+      supportedLocales: S.locales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(S.of(context).damaged(e.path)),
+            ),
           ),
         ),
       ),
@@ -110,14 +115,17 @@ class _FinansyAppState extends State<FinansyApp> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Финансы',
-        debugShowCheckedModeBanner: false,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
-        locale: const Locale('ru'),
-        supportedLocales: const [Locale('ru')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Home(store: widget.store, engine: widget.engine),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: widget.store.lang,
+        builder: (context, lang, _) => MaterialApp(
+          onGenerateTitle: (context) => S.of(context).appName,
+          debugShowCheckedModeBanner: false,
+          theme: _theme(Brightness.light),
+          darkTheme: _theme(Brightness.dark),
+          locale: lang == null ? null : Locale(lang),
+          supportedLocales: S.locales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: Home(store: widget.store, engine: widget.engine),
+        ),
       );
 }

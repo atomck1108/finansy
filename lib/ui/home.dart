@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/store.dart';
+import '../l10n.dart';
 import '../sync/engine.dart';
 import 'analysis_page.dart';
 import 'entry_page.dart';
@@ -22,28 +23,26 @@ class _HomeState extends State<Home> {
   int _tab = 0;
   bool _income = false;
 
-  static const _titles = ['', 'История', 'Анализ', 'Прогноз'];
-
   @override
   Widget build(BuildContext context) {
-    final store = widget.store;
+    final store = widget.store, s = S.of(context);
     return Scaffold(
       appBar: AppBar(
         title: _tab == 0
             ? SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Расход')),
-                  ButtonSegment(value: true, label: Text('Доход')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(s.expense)),
+                  ButtonSegment(value: true, label: Text(s.income)),
                 ],
                 selected: {_income},
-                onSelectionChanged: (s) => setState(() => _income = s.first),
+                onSelectionChanged: (v) => setState(() => _income = v.first),
               )
-            : Text(_titles[_tab]),
+            : Text(['', s.tabHistory, s.tabAnalysis, s.tabForecast][_tab]),
         actions: [
           _SyncButton(engine: widget.engine, onTap: _openSettings),
           IconButton(
-            tooltip: 'Настройки',
+            tooltip: s.settings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
           ),
@@ -54,11 +53,10 @@ class _HomeState extends State<Home> {
           listenable: store,
           builder: (context, _) => Column(children: [
             if (store.saveFailed)
-              const ListTile(
-                leading: Icon(Icons.error_outline),
-                title: Text('Не удалось сохранить данные на телефон'),
-                subtitle: Text('Проверьте свободное место и не закрывайте '
-                    'приложение'),
+              ListTile(
+                leading: const Icon(Icons.error_outline),
+                title: Text(s.saveFailed),
+                subtitle: Text(s.saveFailedHint),
               ),
             Expanded(
               child: IndexedStack(
@@ -78,11 +76,15 @@ class _HomeState extends State<Home> {
         height: 64,
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.add_circle_outline), label: 'Ввод'),
-          NavigationDestination(icon: Icon(Icons.list_alt), label: 'История'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Анализ'),
-          NavigationDestination(icon: Icon(Icons.savings_outlined), label: 'Прогноз'),
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.add_circle_outline), label: s.tabEntry),
+          NavigationDestination(
+              icon: const Icon(Icons.list_alt), label: s.tabHistory),
+          NavigationDestination(
+              icon: const Icon(Icons.bar_chart), label: s.tabAnalysis),
+          NavigationDestination(
+              icon: const Icon(Icons.savings_outlined), label: s.tabForecast),
         ],
       ),
     );
@@ -105,11 +107,12 @@ class _SyncButton extends StatelessWidget {
         listenable: Listenable.merge([engine, engine.store]),
         builder: (context, _) {
           if (engine.store.peers.isEmpty) return const SizedBox.shrink();
+          final s = S.of(context);
           final (icon, tip) = engine.syncing
-              ? (Icons.sync, 'Синхронизация…')
+              ? (Icons.sync, s.syncing)
               : engine.errors.isEmpty
-                  ? (Icons.cloud_done_outlined, 'Синхронизировано')
-                  : (Icons.sync_problem, 'Второй телефон не в сети');
+                  ? (Icons.cloud_done_outlined, s.synced)
+                  : (Icons.sync_problem, s.otherOffline);
           return IconButton(tooltip: tip, icon: Icon(icon), onPressed: onTap);
         },
       );

@@ -71,7 +71,7 @@ class SyncEngine extends ChangeNotifier {
   final Map<String, ({List<String> addrs, int port})> _found = {};
 
   /// Последняя ошибка по телефону; пусто — последний обмен удался.
-  final Map<String, String> errors = {};
+  final Map<String, SyncFail> errors = {};
 
   int get port => _server?.port ?? 0;
   bool get running => _server != null;
@@ -203,9 +203,9 @@ class SyncEngine extends ChangeNotifier {
       }
       errors.remove(id);
     } on SyncError catch (e) {
-      errors[id] = e.message;
+      errors[id] = e.fail;
     } catch (_) {
-      errors[id] = 'Обмен прервался, повторю сам';
+      errors[id] = SyncFail.broken;
     } finally {
       _busy.remove(id);
       if (_again && _busy.isEmpty) {
@@ -225,7 +225,7 @@ class SyncEngine extends ChangeNotifier {
         // Пробуем следующий адрес.
       }
     }
-    throw SyncError('Не в сети');
+    throw SyncError(SyncFail.offline);
   }
 
   Future<Map<String, dynamic>> _hello() async => {

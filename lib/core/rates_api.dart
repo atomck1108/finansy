@@ -13,7 +13,7 @@ Rates parseRates(String body) {
   final r = j is Map && j['result'] == 'success' ? j['rates'] : null;
   final rub = r is Map ? r['RUB'] : null, vnd = r is Map ? r['VND'] : null;
   if (rub is! num || !Rates.valid(rub) || vnd is! num || !Rates.valid(vnd)) {
-    throw const FormatException('В ответе нет курсов');
+    throw const FormatException('no rates in the response');
   }
   return Rates(rub: rub.toDouble(), vnd: vnd.toDouble());
 }

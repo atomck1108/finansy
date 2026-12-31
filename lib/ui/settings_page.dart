@@ -12,6 +12,7 @@ import '../core/model.dart';
 import '../core/money.dart';
 import '../core/rates_api.dart';
 import '../core/store.dart';
+import '../l10n.dart';
 import '../sync/channel.dart';
 import '../sync/engine.dart';
 import 'common.dart';
@@ -25,12 +26,13 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Настройки')),
+        appBar: AppBar(title: Text(S.of(context).settings)),
         body: ListenableBuilder(
           listenable: Listenable.merge([store, engine]),
           builder: (context, _) => ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
+              ..._language(context),
               ..._phones(context),
               ..._rates(context),
               ..._categories(context),
@@ -47,25 +49,46 @@ class SettingsPage extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary)),
       );
 
-  List<Widget> _phones(BuildContext context) => [
-        _head(context, 'Телефоны'),
+  List<Widget> _language(BuildContext context) => [
+        _head(context, S.of(context).language),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(spacing: 8, children: [
+            for (final (code, title) in [
+              (null, S.of(context).asOnPhone),
+              for (final l in S.all) (l.code, l.languageName),
+            ])
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(title),
+                selected: store.lang.value == code,
+                onSelected: (_) => store.setLang(code),
+              ),
+          ]),
+        ),
+      ];
+
+  List<Widget> _phones(BuildContext context) {
+    final s = S.of(context);
+    return [
+        _head(context, s.phones),
         ListTile(
           leading: const Icon(Icons.smartphone),
           title: Text(store.deviceName),
-          subtitle: const Text('Этот телефон. Имя видно у общих записей'),
+          subtitle: Text(s.thisPhone),
           trailing: const Icon(Icons.edit_outlined),
           onTap: () async {
-            final n = await askText(context, 'Имя телефона', store.deviceName);
+            final n = await askText(context, s.phoneName, store.deviceName);
             if (n != null && n.trim().isNotEmpty) store.setDeviceName(n.trim());
           },
         ),
         for (final p in store.peers.values)
           ListTile(
             leading: const Icon(Icons.sync_alt),
-            title: Text(p.name),
+            title: Text(p.name.isEmpty ? s.phone : p.name),
             subtitle: Text([
-              if (p.lastSync > 0) 'Обмен: ${momentTitle(p.lastSync)}',
-              ?engine.errors[p.id],
+              if (p.lastSync > 0) s.lastSync(s.moment(p.lastSync)),
+              if (engine.errors[p.id] case final f?) s.syncFail(f),
             ].join('\n')),
           ),
         Padding(
@@ -74,7 +97,7 @@ class SettingsPage extends StatelessWidget {
             Expanded(
               child: FilledButton.icon(
                 icon: const Icon(Icons.qr_code),
-                label: const Text('Показать QR'),
+                label: Text(s.showQr),
                 onPressed: engine.running
                     ? () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => _QrPage(engine: engine)))
@@ -85,7 +108,7 @@ class SettingsPage extends StatelessWidget {
             Expanded(
               child: FilledButton.tonalIcon(
                 icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Сканировать'),
+                label: Text(s.scan),
                 onPressed: () => _scan(context),
               ),
             ),
@@ -94,43 +117,40 @@ class SettingsPage extends StatelessWidget {
         if (store.peers.isNotEmpty)
           ListTile(
             leading: const Icon(Icons.sync),
-            title: Text(
-                engine.syncing ? 'Синхронизация…' : 'Синхронизировать сейчас'),
+            title: Text(engine.syncing ? s.syncing : s.syncNow),
             onTap: engine.syncing ? null : engine.syncAll,
           ),
         if (store.peers.isNotEmpty)
           ListTile(
             leading: const Icon(Icons.link_off),
-            title: const Text('Отвязать'),
+            title: Text(s.unlink),
             onTap: () => _unlink(context),
           )
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              'На одном телефоне покажите QR, на другом отсканируйте. '
-              'Оба должны быть в одной Wi-Fi сети. Дальше обмен идёт сам, '
-              'когда приложение открыто на обоих.',
+              s.linkHint,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
       ];
+  }
 
   Future<void> _unlink(BuildContext context) async {
+    final s = S.of(context);
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Отвязать этот телефон?'),
-        content: const Text('Обмен со всеми связанными телефонами прекратится. '
-            'Записи останутся на каждом. Чтобы связать снова, '
-            'понадобится новый QR.'),
+        title: Text(s.unlinkTitle),
+        content: Text(s.unlinkText),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Отмена')),
+              child: Text(s.cancel)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Отвязать')),
+              child: Text(s.unlink)),
         ],
       ),
     );
@@ -138,54 +158,54 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _scan(BuildContext context) async {
+    final s = S.of(context);
     final inv = await Navigator.of(context)
         .push<Invite>(MaterialPageRoute(builder: (_) => const _ScanPage()));
     if (inv == null || !context.mounted) return;
-    toast(context, 'Подключаюсь…');
+    toast(context, s.connecting);
     try {
       await engine.join(inv);
-      if (context.mounted) toast(context, 'Готово: данные общие');
+      if (context.mounted) toast(context, s.linked);
     } catch (e) {
       if (!context.mounted) return;
-      final why = e is SyncError && e.message != 'Не в сети'
-          ? e.message
-          : 'Второй телефон не отвечает. Проверьте, что оба в одной Wi-Fi сети '
-              'и QR открыт на экране';
+      final why = e is SyncError && e.fail != SyncFail.offline
+          ? s.syncFail(e.fail)
+          : s.noAnswer;
       toast(context, why);
     }
   }
 
   List<Widget> _rates(BuildContext context) {
-    final info = store.ratesInfo, r = info.rates;
+    final info = store.ratesInfo, r = info.rates, s = S.of(context);
     final when = info.manual
-        ? 'Задан вручную'
+        ? s.rateManual
         : info.at == 0
-            ? 'Встроенный курс на 30.12.2026, свежий ещё не загружен'
-            : 'Обновлён: ${momentTitle(info.at)}';
+            ? s.rateBuiltIn
+            : s.rateUpdated(s.moment(info.at));
     return [
-      _head(context, 'Курсы'),
+      _head(context, s.rates),
       ListTile(
         leading: const Icon(Icons.currency_exchange),
-        title: Text('1 \$ = ${r.rub.toStringAsFixed(2).replaceAll('.', ',')} ₽'
-            ' = ${formatMajor(r.vnd, Cur.vnd)}'),
-        subtitle: Text('1 ₽ = ${formatMajor(r.vnd / r.rub, Cur.vnd)}\n$when'),
+        title: Text('1 \$ = ${r.rub.toStringAsFixed(2).replaceAll('.', s.mark)} ₽'
+            ' = ${s.major(r.vnd, Cur.vnd)}'),
+        subtitle: Text('1 ₽ = ${s.major(r.vnd / r.rub, Cur.vnd)}\n$when'),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Wrap(spacing: 8, children: [
           ActionChip(
-            label: const Text('Обновить из интернета'),
+            label: Text(s.rateLoad),
             onPressed: () async {
               try {
                 store.setRates(await fetchRates(), manual: false);
-                if (context.mounted) toast(context, 'Курс обновлён');
+                if (context.mounted) toast(context, s.rateLoaded);
               } catch (_) {
-                if (context.mounted) toast(context, 'Не удалось загрузить курс');
+                if (context.mounted) toast(context, s.rateFailed);
               }
             },
           ),
           ActionChip(
-              label: const Text('Задать вручную'),
+              label: Text(s.rateSet),
               onPressed: () => _manualRates(context)),
         ]),
       ),
@@ -198,22 +218,23 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _manualRates(BuildContext context) async {
+    final s = S.of(context);
     const kb = TextInputType.numberWithOptions(decimal: true);
-    double? parse(String? s) => s == null
+    double? parse(String? v) => v == null
         ? null
         : double.tryParse(
-            s.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.'));
+            v.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.'));
     final r = store.ratesInfo.rates;
     final rub = parse(await askText(
-        context, 'Рублей за 1 доллар', r.rub.toStringAsFixed(2),
+        context, s.rubPerUsd, r.rub.toStringAsFixed(2),
         keyboard: kb));
     if (rub == null || !context.mounted) return;
     final vnd = parse(await askText(
-        context, 'Донгов за 1 доллар', r.vnd.toStringAsFixed(0),
+        context, s.vndPerUsd, r.vnd.toStringAsFixed(0),
         keyboard: kb));
     if (vnd == null || !context.mounted) return;
     if (!Rates.valid(rub) || !Rates.valid(vnd)) {
-      toast(context, 'Курс должен быть больше нуля');
+      toast(context, s.ratePositive);
       return;
     }
     store.setRates(Rates(rub: rub, vnd: vnd), manual: true);
@@ -221,20 +242,22 @@ class SettingsPage extends StatelessWidget {
 
   List<Widget> _categories(BuildContext context) => [
         for (final income in [false, true]) ...[
-          _head(context, income ? 'Категории доходов' : 'Категории расходов'),
+          _head(context, income
+              ? S.of(context).incomeCategories
+              : S.of(context).expenseCategories),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(spacing: 8, children: [
               for (final c in store.categories(income: income))
                 InputChip(
-                  label: Text('${c.emoji} ${c.name}'),
+                  label: Text('${c.emoji} ${S.of(context).category(c)}'),
                   onPressed: () => _editCategory(context, c, income),
                   onDeleted: () => store.deleteCategory(c),
-                  deleteButtonTooltipMessage: 'Удалить',
+                  deleteButtonTooltipMessage: S.of(context).delete,
                 ),
               ActionChip(
                 avatar: const Icon(Icons.add, size: 18),
-                label: const Text('Добавить'),
+                label: Text(S.of(context).add),
                 onPressed: () => _editCategory(context, null, income),
               ),
             ]),
@@ -245,34 +268,36 @@ class SettingsPage extends StatelessWidget {
   /// Одно поле: значок в начале строки необязателен («🐱 Кот»).
   Future<void> _editCategory(
       BuildContext context, Category? old, bool income) async {
+    final s = S.of(context);
+    final shown = old == null ? '' : s.category(old);
     final text = await askText(
         context,
-        old == null ? 'Новая категория, можно с эмодзи' : 'Категория',
-        old == null ? '' : '${old.emoji} ${old.name}');
+        old == null ? s.newCategory : s.categoryTitle,
+        old == null ? '' : '${old.emoji} $shown');
     if (text == null || text.trim().isEmpty) return;
     final (emoji, name) = splitEmoji(text.trim());
     store.saveCategory(Category(
       id: old?.id ?? 'u-${Store.randomId()}',
       income: income,
-      name: name,
+      // Имя не меняли — оставляем исходное, иначе перевод «застынет».
+      name: old != null && name == shown ? old.name : name,
       emoji: emoji ?? old?.emoji ?? '🏷️',
       order: old?.order ?? 1000,
     ));
   }
 
   List<Widget> _backup(BuildContext context) => [
-        _head(context, 'Файл с данными'),
+        _head(context, S.of(context).dataFile),
         ListTile(
           leading: const Icon(Icons.ios_share),
-          title: const Text('Сохранить или отправить файл'),
-          subtitle: const Text('Копия или обмен, когда телефоны далеко. '
-              'Файл не зашифрован'),
+          title: Text(S.of(context).exportFile),
+          subtitle: Text(S.of(context).exportHint),
           onTap: () => _export(context),
         ),
         ListTile(
           leading: const Icon(Icons.file_open_outlined),
-          title: const Text('Загрузить файл'),
-          subtitle: const Text('Записи добавятся к имеющимся без повторов'),
+          title: Text(S.of(context).importFile),
+          subtitle: Text(S.of(context).importHint),
           onTap: () => _import(context),
         ),
       ];
@@ -290,15 +315,16 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context) async {
+    final s = S.of(context);
     final files = await FilePicker.pickFiles();
     if (files.isEmpty) return;
     final bytes = await files.first.readAsBytes();
     if (!context.mounted) return;
     try {
       final n = store.importJson(utf8.decode(bytes));
-      toast(context, n == 0 ? 'Нового в файле нет' : 'Обновлено записей: $n');
+      toast(context, n == 0 ? s.importNothing : s.imported(n));
     } on FormatException {
-      toast(context, 'Это не файл приложения «Финансы»');
+      toast(context, s.notOurFile);
     }
   }
 }
@@ -334,7 +360,7 @@ class _QrPageState extends State<_QrPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Связать телефоны')),
+        appBar: AppBar(title: Text(S.of(context).linkPhones)),
         body: ListenableBuilder(
           listenable: widget.engine,
           builder: (context, _) {
@@ -350,10 +376,11 @@ class _QrPageState extends State<_QrPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.check_circle,
               size: 72, color: Theme.of(context).colorScheme.primary),
-          EmptyHint('Готово: данные общие с «$name».'),
+          EmptyHint(S.of(context)
+              .linkedWith(name.isEmpty ? S.of(context).phone : name)),
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Закрыть'),
+            child: Text(S.of(context).close),
           ),
         ]),
       );
@@ -364,8 +391,7 @@ class _QrPageState extends State<_QrPage> {
           final inv = snap.data;
           if (inv == null) return const SizedBox.shrink();
           if (inv.addrs.isEmpty) {
-            return const EmptyHint('Телефон не подключён к Wi-Fi.\n'
-                'Подключите оба к одной сети или раздайте её с одного из них.');
+            return EmptyHint(S.of(context).noWifi);
           }
           return ListView(
             padding: const EdgeInsets.all(24),
@@ -378,10 +404,8 @@ class _QrPageState extends State<_QrPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'На втором телефоне: Настройки → Сканировать.\n\n'
-                'Не закрывайте этот экран, пока не появится «Готово». '
-                'Код открывает доступ к вашим данным: не публикуйте его.',
+              Text(
+                S.of(context).qrHint,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -402,12 +426,12 @@ class _ScanPageState extends State<_ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Наведите на QR-код')),
+        appBar: AppBar(title: Text(S.of(context).pointAtQr)),
         body: MobileScanner(
           errorBuilder: (context, e) => EmptyHint(
               e.errorCode == MobileScannerErrorCode.permissionDenied
-                  ? 'Нет доступа к камере.\nРазрешите его в настройках телефона.'
-                  : 'Камера не запустилась. Закройте экран и попробуйте снова.'),
+                  ? S.of(context).noCamera
+                  : S.of(context).cameraFailed),
           onDetect: (capture) {
             if (_done) return;
             for (final b in capture.barcodes) {

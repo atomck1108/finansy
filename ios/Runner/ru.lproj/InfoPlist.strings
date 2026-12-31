@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Финансы";
+"NSCameraUsageDescription" = "Камера нужна, чтобы отсканировать QR-код второго телефона.";
+"NSLocalNetworkUsageDescription" = "Локальная сеть нужна для обмена данными напрямую со вторым телефоном.";

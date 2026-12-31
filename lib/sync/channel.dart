@@ -6,11 +6,14 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
+/// Почему обмен не удался; текст на языке телефона даёт экран.
+enum SyncFail { offline, broken, notLinked, notOurApp, badData, tooMuch }
+
 class SyncError implements Exception {
-  SyncError(this.message);
-  final String message;
+  SyncError(this.fail);
+  final SyncFail fail;
   @override
-  String toString() => message;
+  String toString() => 'SyncError: ${fail.name}';
 }
 
 /// Шифрованный канал между двумя телефонами с общим ключом журнала.
@@ -47,7 +50,7 @@ class SecureChannel {
     socket.add([..._magic, ...mine]);
     final hello = await reader.read(36).timeout(_timeout);
     for (var i = 0; i < 4; i++) {
-      if (hello[i] != _magic[i]) throw SyncError('Это не приложение «Финансы»');
+      if (hello[i] != _magic[i]) throw SyncError(SyncFail.notOurApp);
     }
     final theirs = hello.sublist(4);
     final salt = client ? [...mine, ...theirs] : [...theirs, ...mine];
@@ -66,7 +69,7 @@ class SecureChannel {
     final box = await _aes.encrypt(gzip.encode(utf8.encode(jsonEncode(msg))),
         secretKey: _sendKey, nonce: _nonce(_sent++));
     final len = box.cipherText.length + 16;
-    if (len > _maxFrame) throw SyncError('Слишком много данных');
+    if (len > _maxFrame) throw SyncError(SyncFail.tooMuch);
     _socket
       ..add((ByteData(4)..setUint32(0, len)).buffer.asUint8List())
       ..add(box.cipherText)
@@ -77,7 +80,7 @@ class SecureChannel {
   Future<Map<String, dynamic>> receive() async {
     final head = await _in.read(4).timeout(_timeout);
     final len = ByteData.sublistView(head).getUint32(0);
-    if (len < 16 || len > _maxFrame) throw SyncError('Неверный размер сообщения');
+    if (len < 16 || len > _maxFrame) throw SyncError(SyncFail.badData);
     final body = await _in.read(len).timeout(_timeout);
     final List<int> plain;
     try {
@@ -88,10 +91,10 @@ class SecureChannel {
         secretKey: _recvKey,
       );
     } on SecretBoxAuthenticationError {
-      throw SyncError('Телефоны не связаны: отсканируйте QR-код ещё раз');
+      throw SyncError(SyncFail.notLinked);
     }
     final j = jsonDecode(utf8.decode(gzip.decode(plain)));
-    if (j is! Map<String, dynamic>) throw SyncError('Неверное сообщение');
+    if (j is! Map<String, dynamic>) throw SyncError(SyncFail.badData);
     return j;
   }
 }
@@ -107,7 +110,7 @@ class _Reader {
     final out = BytesBuilder(copy: false);
     while (out.length < n) {
       if (_pos == _chunk.length) {
-        if (!await _it.moveNext()) throw SyncError('Соединение прервано');
+        if (!await _it.moveNext()) throw SyncError(SyncFail.broken);
         _chunk = _it.current;
         _pos = 0;
       }

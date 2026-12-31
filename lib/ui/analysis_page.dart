@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/money.dart';
 import '../core/stats.dart';
 import '../core/store.dart';
+import '../l10n.dart';
 import 'common.dart';
 
 /// Итоги месяца и доли категорий.
@@ -28,23 +29,23 @@ class _AnalysisPageState extends State<AnalysisPage> {
     final s = MonthStats(store.ops, m.year, m.month, view);
     final shares = _income ? s.incomeShares : s.expenseShares;
     final theme = Theme.of(context), scheme = theme.colorScheme;
-    final savedShare = s.savedShare;
+    final savedShare = s.savedShare, l = S.of(context);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         Row(children: [
           IconButton(
-              tooltip: 'Предыдущий месяц',
+              tooltip: l.prevMonth,
               onPressed: () => setState(() => _shift--),
               icon: const Icon(Icons.chevron_left)),
           Expanded(
-            child: Text(monthTitle(m.year, m.month),
+            child: Text(l.month(m.year, m.month),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium),
           ),
           IconButton(
-              tooltip: 'Следующий месяц',
+              tooltip: l.nextMonth,
               onPressed: _shift < 0 ? () => setState(() => _shift++) : null,
               icon: const Icon(Icons.chevron_right)),
         ]),
@@ -52,39 +53,37 @@ class _AnalysisPageState extends State<AnalysisPage> {
         const SizedBox(height: 12),
         Panel(
           child: Column(children: [
-            ValueRow('Доходы', formatMajor(s.income, view)),
-            ValueRow('Расходы', formatMajor(s.expense, view)),
+            ValueRow(l.incomes, l.major(s.income, view)),
+            ValueRow(l.expenses, l.major(s.expense, view)),
             const Divider(),
             ValueRow(
-              s.saved < 0 ? 'Потрачено сверх дохода' : 'Осталось',
-              formatMajor(s.saved.abs(), view),
+              s.saved < 0 ? l.overspent : l.left,
+              l.major(s.saved.abs(), view),
               strong: true,
               color: s.saved < 0 ? scheme.error : scheme.primary,
             ),
             if (savedShare != null && savedShare >= 0)
-              ValueRow('Доля от дохода', formatPercent(savedShare)),
+              ValueRow(l.shareOfIncome, formatPercent(savedShare)),
           ]),
         ),
         const SizedBox(height: 16),
         SegmentedButton<bool>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Расходы')),
-            ButtonSegment(value: true, label: Text('Доходы')),
+          segments: [
+            ButtonSegment(value: false, label: Text(l.expenses)),
+            ButtonSegment(value: true, label: Text(l.incomes)),
           ],
           selected: {_income},
           onSelectionChanged: (v) => setState(() => _income = v.first),
         ),
         const SizedBox(height: 8),
         if (shares.isEmpty)
-          EmptyHint(_income
-              ? 'В этом месяце доходов нет'
-              : 'В этом месяце расходов нет'),
+          EmptyHint(_income ? l.noIncome : l.noExpenses),
         for (final c in shares)
           _ShareBar(
             title: '${store.category(c.categoryId).emoji}  '
-                '${store.category(c.categoryId).name}',
-            amount: formatMajor(c.amount, view),
+                '${l.category(store.category(c.categoryId))}',
+            amount: l.major(c.amount, view),
             share: c.share,
             // Самая крупная категория занимает всю ширину.
             width: c.amount / shares.first.amount,

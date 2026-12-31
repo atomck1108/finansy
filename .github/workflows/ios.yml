@@ -59,10 +59,12 @@ jobs:
           print([x['udid'] for r, v in sorted(d.items()) if 'iOS' in r for x in v if x['name'].startswith('iPhone')][-1])")
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" build/ios/iphonesimulator/Runner.app
-          xcrun simctl launch "$id" app.finansy
-          sleep 40
-          xcrun simctl io "$id" screenshot shots/start.png
-          xcrun simctl spawn "$id" launchctl list | grep app.finansy
+          for lang in ru vi en; do
+            xcrun simctl launch --terminate-running-process "$id" app.finansy -AppleLanguages "($lang)"
+            sleep 30
+            xcrun simctl io "$id" screenshot "shots/$lang.png"
+            xcrun simctl spawn "$id" launchctl list | grep app.finansy
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

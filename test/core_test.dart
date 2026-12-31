@@ -6,6 +6,7 @@ import 'package:finansy/core/money.dart';
 import 'package:finansy/core/rates_api.dart';
 import 'package:finansy/core/stats.dart';
 import 'package:finansy/core/store.dart';
+import 'package:finansy/l10n.dart';
 import 'package:finansy/ui/settings_page.dart' show splitEmoji;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,6 +41,21 @@ void main() {
     expect(plain(formatMinor(1200000, Cur.vnd)), '1 200 000 ₫');
     expect(plain(formatMinor(-500, Cur.usd)), '−5 \$');
     expect(plain(formatMajor(3.456, Cur.usd)), '3,46 \$');
+  });
+
+  test('переводы: точка в донгах делит разряды, каждая категория переведена',
+      () {
+    expect(parseAmount('45.000', Cur.vnd), 45000);
+    expect(parseAmount('1,250,000', Cur.vnd), 1250000);
+    expect(parseAmount('45.5', Cur.vnd), null);
+    expect(parseAmount('45.50', Cur.usd), 4550);
+    expect(S.en.minor(125050, Cur.usd), '1\u00A0250.50\u00A0\$');
+    expect(S.vi.day(DateTime(2020, 3, 5)), '5 tháng 3 năm 2020');
+    for (final s in [S.vi, S.en]) {
+      for (final c in Category.defaults) {
+        expect(s.category(c), isNot(c.name), reason: c.id);
+      }
+    }
   });
 
   test('пересчёт валют', () {
@@ -112,10 +128,12 @@ void main() {
         categoryId: 'c-food',
         day: DateTime(2026, 12, 30),
         note: 'кофе');
+    s.setLang('vi');
     await s.save();
     final again = await Store.open(f, deviceName: 'X');
     expect(again.ops.single.note, 'кофе');
     expect(again.deviceName, 'A');
+    expect(again.lang.value, 'vi');
     expect(again.ledgerKey, s.ledgerKey);
 
     await s.save(); // теперь и предыдущая копия содержит запись

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueNotifier;
 
 import 'model.dart';
 import 'money.dart';
@@ -32,7 +32,7 @@ class Peer {
     if (j is! Map || j['id'] is! String || j['port'] is! int) return null;
     return Peer(
       id: j['id'] as String,
-      name: j['name'] is String ? j['name'] as String : 'Телефон',
+      name: j['name'] is String ? j['name'] as String : '',
       addrs: [
         if (j['addrs'] is List)
           for (final a in j['addrs'] as List)
@@ -49,7 +49,7 @@ class StoreDamaged implements Exception {
   StoreDamaged(this.path);
   final String path;
   @override
-  String toString() => 'Файл данных повреждён: $path';
+  String toString() => 'StoreDamaged: $path';
 }
 
 /// Журнал операций на телефоне: в памяти и в одном JSON-файле.
@@ -68,6 +68,9 @@ class Store extends ChangeNotifier {
 
   Cur inputCur = Cur.rub;
   Cur viewCur = Cur.rub;
+
+  /// Язык, выбранный в настройках; null — как в телефоне.
+  final lang = ValueNotifier<String?>(null);
   int _clock = 0;
 
   /// Вызывается после правки на этом телефоне (не после слияния).
@@ -130,6 +133,7 @@ class Store extends ChangeNotifier {
     deviceName = j['name'] as String;
     inputCur = Cur.tryParse(j['inCur']) ?? Cur.rub;
     viewCur = Cur.tryParse(j['viewCur']) ?? Cur.rub;
+    lang.value = j['lang'] is String ? j['lang'] as String : null;
     _clock = j['clock'] as int? ?? 0;
     for (final r in j['recs'] as List) {
       final rec = Rec.tryParse(r);
@@ -165,6 +169,7 @@ class Store extends ChangeNotifier {
       'key': base64Encode(ledgerKey),
       'inCur': inputCur.code,
       'viewCur': viewCur.code,
+      'lang': lang.value,
       'clock': _clock,
       'peers': [for (final p in peers.values) p.toJson()],
       'recs': [for (final r in _recs.values) r.toJson()],
@@ -199,7 +204,7 @@ class Store extends ChangeNotifier {
   /// Категория операции, в том числе уже удалённая из списка.
   Category category(String id) =>
       _catMap[id] ??
-      Category(id: id, income: false, name: 'Без категории', emoji: '•');
+      Category(id: id, income: false, name: '', emoji: '•');
 
   List<Category> categories({required bool income}) => [
         for (final c in _catMap.values)
@@ -299,6 +304,12 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLang(String? code) {
+    lang.value = code;
+    unawaited(save());
+    notifyListeners();
+  }
+
   void setDeviceName(String name) {
     deviceName = name;
     unawaited(save());
@@ -349,7 +360,7 @@ class Store extends ChangeNotifier {
   int importJson(String text) {
     final j = jsonDecode(text);
     if (j is! Map || j['format'] != 'finansy' || j['recs'] is! List) {
-      throw const FormatException('Это не файл приложения «Финансы»');
+      throw const FormatException('not a finansy file');
     }
     final n = merge(j['recs'] as List);
     if (n > 0) onLocalChange?.call();

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Finance";
+"NSCameraUsageDescription" = "The camera is needed to scan the other phone's QR code.";
+"NSLocalNetworkUsageDescription" = "The local network is needed to sync directly with the other phone.";

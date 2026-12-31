@@ -1,38 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/model.dart';
 import '../core/money.dart';
 import '../core/store.dart';
-
-const _months = [
-  'январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', //
-  'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
-];
-const _monthsOf = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', //
-  'августа', 'сентября', 'октября', 'ноября', 'декабря',
-];
-
-String monthTitle(int year, int month) {
-  final m = _months[month - 1];
-  return '${m[0].toUpperCase()}${m.substring(1)} $year';
-}
-
-String dayTitle(DateTime day) {
-  final today = dayOnly(DateTime.now());
-  final diff = today.difference(dayOnly(day)).inDays;
-  if (diff == 0) return 'Сегодня';
-  if (diff == 1) return 'Вчера';
-  final y = day.year == today.year ? '' : ' ${day.year}';
-  return '${day.day} ${_monthsOf[day.month - 1]}$y';
-}
-
-String momentTitle(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  final hm = '${d.hour.toString().padLeft(2, '0')}:'
-      '${d.minute.toString().padLeft(2, '0')}';
-  return '${dayTitle(d)}, $hm';
-}
+import '../l10n.dart';
 
 Future<DateTime?> pickDay(BuildContext context, DateTime initial) =>
     showDatePicker(
@@ -62,7 +32,7 @@ class CurPicker extends StatelessWidget {
           for (final c in Cur.values)
             ButtonSegment(
               value: c,
-              tooltip: c.title,
+              tooltip: S.of(context).curTitle(c),
               label: Text(c.sign,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w600)),
@@ -83,7 +53,7 @@ class ViewCurRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(
-            child: Text('Показывать в',
+            child: Text(S.of(context).showIn,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ),

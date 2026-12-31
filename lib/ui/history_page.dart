@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/model.dart';
 import '../core/money.dart';
 import '../core/store.dart';
+import '../l10n.dart';
 import 'common.dart';
 
 class HistoryPage extends StatelessWidget {
@@ -12,10 +13,9 @@ class HistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ops = store.ops;
+    final ops = store.ops, l = S.of(context);
     if (ops.isEmpty) {
-      return const EmptyHint('Здесь появятся траты и доходы.\n'
-          'Наберите сумму на вкладке «Ввод» и нажмите категорию.');
+      return EmptyHint(l.historyEmpty);
     }
     // Плоский список: заголовок дня, затем его операции.
     final rows = <Object>[];
@@ -43,9 +43,9 @@ class HistoryPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Row(children: [
               Expanded(
-                  child: Text(dayTitle(r), style: theme.textTheme.titleSmall)),
+                  child: Text(l.day(r), style: theme.textTheme.titleSmall)),
               if (s != null)
-                Text('траты ${formatMajor(s, store.viewCur)}',
+                Text(l.spent(l.major(s, store.viewCur)),
                     style: theme.textTheme.bodySmall),
             ]),
           );
@@ -58,10 +58,10 @@ class HistoryPage extends StatelessWidget {
         ].join(' · ');
         return ListTile(
           leading: Text(c.emoji, style: const TextStyle(fontSize: 26)),
-          title: Text(c.name),
+          title: Text(l.category(c)),
           subtitle: sub.isEmpty ? null : Text(sub),
           trailing: Text(
-            '${o.income ? '+' : '−'}${formatMinor(o.amount, o.cur)}',
+            '${o.income ? '+' : '−'}${l.minor(o.amount, o.cur)}',
             style: theme.textTheme.titleMedium?.copyWith(
                 color: o.income ? theme.colorScheme.primary : null),
           ),
@@ -125,6 +125,7 @@ class _EditSheetState extends State<_EditSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final cats = widget.store.categories(income: widget.op.income);
     if (!cats.any((c) => c.id == _cat)) cats.add(widget.store.category(_cat));
     final ok = parseAmount(_amount.text, _cur) != null;
@@ -135,7 +136,7 @@ class _EditSheetState extends State<_EditSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.op.income ? 'Доход' : 'Расход',
+            Text(widget.op.income ? s.income : s.expense,
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Row(children: [
@@ -145,8 +146,8 @@ class _EditSheetState extends State<_EditSheet> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Сумма',
-                    errorText: ok ? null : 'Проверьте сумму',
+                    labelText: s.amount,
+                    errorText: ok ? null : s.checkAmount,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -159,7 +160,7 @@ class _EditSheetState extends State<_EditSheet> {
               for (final c in cats)
                 ChoiceChip(
                   showCheckmark: false,
-                  label: Text('${c.emoji} ${c.name}'),
+                  label: Text('${c.emoji} ${s.category(c)}'),
                   selected: c.id == _cat,
                   onSelected: (_) => setState(() => _cat = c.id),
                 ),
@@ -168,12 +169,12 @@ class _EditSheetState extends State<_EditSheet> {
             TextField(
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Заметка'),
+              decoration: InputDecoration(labelText: s.note),
             ),
             const SizedBox(height: 12),
             ActionChip(
               avatar: const Icon(Icons.event, size: 18),
-              label: Text(dayTitle(_day)),
+              label: Text(s.day(_day)),
               onPressed: () async {
                 final d = await pickDay(context, _day);
                 if (d != null) setState(() => _day = d);
@@ -183,7 +184,7 @@ class _EditSheetState extends State<_EditSheet> {
             Row(children: [
               TextButton.icon(
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Удалить'),
+                label: Text(s.delete),
                 onPressed: () {
                   widget.store.deleteOp(widget.op.id);
                   Navigator.pop(context);
@@ -191,7 +192,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
               const Spacer(),
               FilledButton(
-                  onPressed: ok ? _save : null, child: const Text('Сохранить')),
+                  onPressed: ok ? _save : null, child: Text(s.save)),
             ]),
           ],
         ),

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Tài chính";
+"NSCameraUsageDescription" = "Cần camera để quét mã QR của điện thoại kia.";
+"NSLocalNetworkUsageDescription" = "Cần mạng nội bộ để đồng bộ trực tiếp với điện thoại kia.";
