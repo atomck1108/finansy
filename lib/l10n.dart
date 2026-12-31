@@ -395,13 +395,15 @@ class S {
   String get notRecognized =>
       _t('Операция не найдена', 'Không thấy giao dịch', 'No transaction found');
   String get copied => _t('Скопировано', 'Đã sao chép', 'Copied');
-  String get hiddenText => _t(
-      'Вместо текста «Конфиденциальные данные скрыты»? Выключите '
-          '«Улучшенные уведомления» в настройках телефона.',
-      'Nội dung bị ẩn vì là thông tin nhạy cảm? Hãy tắt “Thông báo nâng cao” '
-          'trong cài đặt điện thoại.',
-      'See “Sensitive notification content hidden” instead of the text? Turn '
-          'off “Enhanced notifications” in the phone settings.');
+  String get hiddenTitle => _t('Текст уведомления скрыт',
+      'Nội dung thông báo bị ẩn', 'Notification text hidden');
+  String get hiddenHint => _t(
+      'Телефон принял сумму за секретный код. Нажмите и выключите внизу '
+          'списка «Улучшенные уведомления».',
+      'Điện thoại nhầm số tiền với mã bí mật. Nhấn rồi tắt “Thông báo nâng '
+          'cao” ở cuối danh sách.',
+      'The phone mistook the amount for a secret code. Tap, then turn off '
+          '“Enhanced notifications” at the bottom of the list.');
   String get iosSteps => _t(
       'iPhone не даёт приложениям читать чужие уведомления, но это умеют '
           '«Команды». Настройте один раз (нужна iOS 27):\n\n'

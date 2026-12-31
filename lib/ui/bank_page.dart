@@ -116,6 +116,7 @@ class _BankPageState extends State<BankPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (!_ios) _load();
+    widget.inbox.seen();
   }
 
   @override
@@ -223,6 +224,16 @@ class _BankPageState extends State<BankPage> with WidgetsBindingObserver {
                   ),
                 ),
               ],
+              if (widget.inbox.hidden)
+                ListTile(
+                  leading: Icon(Icons.visibility_off_outlined,
+                      color: theme.colorScheme.error),
+                  title: Text(s.hiddenTitle),
+                  subtitle: Text(s.hiddenHint),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      _channel.invokeMethod<void>('openNotifications'),
+                ),
             ],
             head(s.bankLog),
             if (widget.inbox.log.isEmpty) hint(s.bankLogEmpty) else hint(s.bankLogHint),
@@ -241,7 +252,6 @@ class _BankPageState extends State<BankPage> with WidgetsBindingObserver {
                 },
               ),
             if (!_ios) ...[
-              if (widget.inbox.log.any((e) => !e.ok)) hint(s.hiddenText),
               head(s.bankApps),
               hint(s.bankAppsHint),
               Padding(

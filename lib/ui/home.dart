@@ -57,7 +57,7 @@ class _HomeState extends State<Home> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: store,
+          listenable: Listenable.merge([store, widget.inbox]),
           builder: (context, _) => Column(children: [
             if (store.saveFailed)
               ListTile(
@@ -66,10 +66,18 @@ class _HomeState extends State<Home> {
                 subtitle: Text(s.saveFailedHint),
               ),
             if (store.pending.isNotEmpty)
-              _PendingBanner(
-                count: store.pending.length,
+              _Banner(
+                icon: Icons.notifications_active_outlined,
+                text: s.pending(store.pending.length),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => PendingPage(store: store))),
+              ),
+            if (widget.inbox.hiddenUnseen)
+              _Banner(
+                icon: Icons.visibility_off_outlined,
+                text: s.hiddenTitle,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => BankPage(inbox: widget.inbox))),
               ),
             Expanded(
               child: IndexedStack(
@@ -111,11 +119,12 @@ class _HomeState extends State<Home> {
               inbox: widget.inbox)));
 }
 
-/// Полоса над экраном: есть траты из банка без категории.
-class _PendingBanner extends StatelessWidget {
-  const _PendingBanner({required this.count, required this.onTap});
+/// Полоса над экраном: уведомления банков ждут человека.
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.text, required this.onTap});
 
-  final int count;
+  final IconData icon;
+  final String text;
   final VoidCallback onTap;
 
   @override
@@ -133,11 +142,11 @@ class _PendingBanner extends StatelessWidget {
             height: 44,
             child: Row(children: [
               const SizedBox(width: 12),
-              Icon(Icons.notifications_active_outlined,
+              Icon(icon,
                   size: 20, color: scheme.onTertiaryContainer),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(S.of(context).pending(count),
+                child: Text(text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

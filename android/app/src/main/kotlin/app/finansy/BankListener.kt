@@ -3,6 +3,7 @@ package app.finansy
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Resources
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONObject
@@ -47,7 +48,17 @@ class BankListener : NotificationListenerService() {
         val seen = "$at|$title|$text"
         if (last.put(sbn.key, seen) == seen) return
         if (last.size > 50) last.remove(last.keys.first())
-        save(JSONObject().put("title", title).put("text", text).put("at", at))
+        save(
+            JSONObject().put("title", title).put("text", text).put("at", at)
+                .put("hidden", text == redacted())
+        )
+    }
+
+    /** Надпись, которой Android 15+ заменяет текст «секретных» уведомлений. */
+    private fun redacted(): String? {
+        val r = Resources.getSystem()
+        val id = r.getIdentifier("redacted_notification_message", "string", "android")
+        return if (id == 0) null else r.getString(id)
     }
 
     /** Готовый файл появляется сразу целиком: пишем рядом и переименовываем. */

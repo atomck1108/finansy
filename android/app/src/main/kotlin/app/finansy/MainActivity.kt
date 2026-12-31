@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "openAccess" -> { openAccess(); result.success(null) }
                     "openAppInfo" -> { openAppInfo(); result.success(null) }
+                    "openNotifications" -> { openNotifications(); result.success(null) }
                     else -> result.notImplemented()
                 }
             }
@@ -69,6 +70,13 @@ class MainActivity : FlutterActivity() {
             }
         }
         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    /** Общие настройки уведомлений: там «Улучшенные уведомления». */
+    private fun openNotifications() = try {
+        startActivity(Intent("android.settings.NOTIFICATION_SETTINGS"))
+    } catch (_: Exception) {
+        startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 
     private fun openAppInfo() = startActivity(

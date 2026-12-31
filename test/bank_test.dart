@@ -92,12 +92,14 @@ void main() {
       dir.deleteSync(recursive: true);
     });
 
-    void push(String text, DateTime at, {String title = 'Банк'}) {
+    void push(String text, DateTime at,
+        {String title = 'Банк', bool hidden = false}) {
       final q = Directory('${dir.path}/inbox')..createSync();
       File('${q.path}/${n++}.json').writeAsStringSync(jsonEncode({
         'title': title,
         'text': text,
         'at': at.millisecondsSinceEpoch,
+        'hidden': hidden,
       }));
     }
 
@@ -150,6 +152,47 @@ void main() {
       push('Покупка 150 ₽. Кофейня', day.add(const Duration(days: 1)));
       await inbox.drain();
       expect(store.suggestCategory(store.pending.single), 'c-cafe');
+    });
+
+    test('скрытый телефоном текст: предупреждаем, пока не увидят', () async {
+      push('Покупка 100 ₽ скрыта', day, title: '', hidden: true);
+      await inbox.drain();
+      expect((inbox.hidden, inbox.hiddenUnseen), (true, true));
+      expect(store.pending, isEmpty);
+      await inbox.seen();
+      expect((inbox.hidden, inbox.hiddenUnseen), (true, false));
+
+      // После перезапуска не напоминаем о том же, о новом — напоминаем.
+      final again = BankInbox(store, dir);
+      await again.start();
+      expect((again.hidden, again.hiddenUnseen), (true, false));
+      final next = day.add(const Duration(hours: 1));
+      push('скрыто', next, title: '', hidden: true);
+      await again.drain();
+      expect(again.hiddenUnseen, true);
+
+      // То же уведомление пришло целиком: предупреждать не о чем.
+      push('Покупка 100 ₽. Кофейня', next);
+      await again.drain();
+      expect((again.hidden, again.log.length), (false, 2));
+      expect(store.pending.length, 1);
+      again.dispose();
+    });
+
+    test('пришедшее при открытом приложении разбирается сразу', () async {
+      await inbox.start();
+      final f = File('${dir.path}/inbox/z.tmp')
+        ..writeAsStringSync(jsonEncode({
+          'title': 'Банк',
+          'text': 'Покупка 70 ₽. Метро',
+          'at': day.millisecondsSinceEpoch,
+        }));
+      f.renameSync('${dir.path}/inbox/z.json');
+      for (var i = 0; i < 50 && store.pending.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(store.pending.single.amount, 7000);
+      inbox.dispose();
     });
 
     test('испорченный файл не мешает остальным', () async {
