@@ -10,6 +10,8 @@ import 'package:finansy/l10n.dart';
 import 'package:finansy/ui/settings_page.dart' show splitEmoji;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'temp.dart';
+
 const rates = Rates(rub: 80, vnd: 24000);
 
 Op op(int amount, DateTime day,
@@ -26,7 +28,7 @@ Op op(int amount, DateTime day,
 void main() {
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('finansy'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  tearDown(() => removeTemp(dir));
 
   test('разбор и показ сумм', () {
     expect(parseAmount('1 250,5', Cur.rub), 125050);

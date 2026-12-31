@@ -6,6 +6,8 @@ import 'package:finansy/sync/channel.dart';
 import 'package:finansy/sync/engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'temp.dart';
+
 class FakeDiscovery implements Discovery {
   void Function(String, List<String>, int)? onFound;
 
@@ -55,7 +57,7 @@ void main() {
     await eb.stop();
     await a.save();
     await b.save();
-    dir.deleteSync(recursive: true);
+    removeTemp(dir);
   });
 
   Future<void> until(bool Function() ok) async {

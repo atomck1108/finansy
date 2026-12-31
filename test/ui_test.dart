@@ -12,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'temp.dart';
+
 void main() {
   late Directory dir;
   late Store store;
@@ -24,7 +26,7 @@ void main() {
       dir = Directory.systemTemp.createTempSync('finansy');
       store = await Store.open(File('${dir.path}/a'), deviceName: 'A');
     });
-    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(() => removeTemp(dir));
     store.lang.value = lang.code;
     // Без FinansyApp: оно открывает порт и загружает курс.
     await t.pumpWidget(ValueListenableBuilder(

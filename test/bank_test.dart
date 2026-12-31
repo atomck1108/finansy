@@ -7,6 +7,8 @@ import 'package:finansy/core/money.dart';
 import 'package:finansy/core/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'temp.dart';
+
 /// Знак: минус — расход, плюс — доход. Сумма в минимальных единицах.
 const samples = [
   // Россия
@@ -116,7 +118,7 @@ void main() {
     });
     tearDown(() async {
       await store.save();
-      dir.deleteSync(recursive: true);
+      removeTemp(dir);
     });
 
     void push(String text, DateTime at,
